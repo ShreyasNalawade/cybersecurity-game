@@ -54,6 +54,9 @@ export class VirtualLoggingEngine {
   }
 
   log(channel, message, { unit = 'kernel', level = 'info', pid = 1, raw = false } = {}) {
+    if (this.vfs.getDiskStats().isFull) {
+      return // Disk is full; logging halts
+    }
     const ts = this._timestamp()
     const line = raw ? message : `${ts} lq-server-01 ${unit}[${pid}]: ${message}`
     const path = this.channels[channel] || '/var/log/syslog'

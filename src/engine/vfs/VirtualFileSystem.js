@@ -71,11 +71,35 @@ export class VFSError extends Error {
 export class VirtualFileSystem {
   constructor(initialTree = null) {
     this.nextInode = 100
+    this.diskCapacityBytes = 40 * 1024 * 1024 // 40 MB simulated quota
+    this.baseUsedBytes = 6.4 * 1024 * 1024
     if (initialTree) {
       this.deserialize(initialTree)
     } else {
       this.root = this._createDir('', 'root', 'root', 0o755)
       this._seedBaseFilesystem()
+    }
+  }
+
+  getDiskStats() {
+    let fileBytes = 0
+    const walk = (node) => {
+      if (node.type === 'file') {
+        fileBytes += node.content.length
+      } else if (node.type === 'dir') {
+        for (const child of Object.values(node.children)) walk(child)
+      }
+    }
+    walk(this.root)
+    const usedBytes = Math.min(this.diskCapacityBytes, this.baseUsedBytes + fileBytes)
+    const availBytes = Math.max(0, this.diskCapacityBytes - usedBytes)
+    const usedPct = Math.round((usedBytes / this.diskCapacityBytes) * 100)
+    return {
+      totalBytes: this.diskCapacityBytes,
+      usedBytes,
+      availBytes,
+      usedPct,
+      isFull: availBytes <= 0,
     }
   }
 
@@ -326,6 +350,14 @@ export class VirtualFileSystem {
     }
 
     const existing = parent.children[fileName]
+    if (!bypassPerms) {
+      const stats = this.getDiskStats()
+      const deltaBytes = append ? String(content).length : String(content).length - (existing?.content?.length || 0)
+      if (deltaBytes > 0 && stats.availBytes < deltaBytes) {
+        throw new VFSError('ENOSPC', `write error: No space left on device`, path)
+      }
+    }
+
     if (existing) {
       let targetNode = existing
       if (existing.type === 'symlink') {
@@ -647,11 +679,20 @@ export class VirtualFileSystem {
   }
 
   serialize() {
-    return JSON.parse(JSON.stringify({ nextInode: this.nextInode, root: this.root }))
+    return JSON.parse(
+      JSON.stringify({
+        nextInode: this.nextInode,
+        diskCapacityBytes: this.diskCapacityBytes,
+        baseUsedBytes: this.baseUsedBytes,
+        root: this.root,
+      })
+    )
   }
 
   deserialize(data) {
     this.nextInode = data.nextInode || 100
+    this.diskCapacityBytes = data.diskCapacityBytes || 40 * 1024 * 1024
+    this.baseUsedBytes = data.baseUsedBytes ?? 6.4 * 1024 * 1024
     this.root = JSON.parse(JSON.stringify(data.root))
   }
 }

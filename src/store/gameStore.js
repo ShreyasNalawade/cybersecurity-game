@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { VirtualSimulatorAdapter } from '../engine/SimulatorAdapter.js'
+import { MachineCluster } from '../engine/infrastructure/MachineCluster.js'
 import { SocSimulator } from '../engine/soc/SocSimulator.js'
 import { evaluateLevelCompletion } from '../engine/missions/MissionEngine.js'
 import { checkNewAchievements } from '../engine/progression/ProgressionEngine.js'
@@ -7,33 +8,60 @@ import { getLevelById } from '../data/levels/index.js'
 import {
   DEFAULT_PROFILE,
   clearLevelSnapshot,
+  clearMachineCluster,
   loadLevelSnapshot,
+  loadMachineCluster,
   loadProfile,
   resetAllProgress,
   saveLevelSnapshot,
+  saveMachineCluster,
   saveProfile,
 } from '../storage/ProgressStorage.js'
 
-const initialSim = new VirtualSimulatorAdapter()
+const initialCluster = new MachineCluster()
 const initialSoc = new SocSimulator()
 
 export const useGameStore = create((set, get) => ({
   isLoaded: false,
   profile: { ...DEFAULT_PROFILE },
   activeLevelId: 0,
-  simulator: initialSim,
+  activeMachineId: 'workstation-01',
+  cluster: initialCluster,
+  simulator: initialCluster.getMachine('workstation-01'),
   soc: initialSoc,
   missionStatus: null,
   socMetrics: null,
+  clusterAlerts: [],
+  savedPlayerPosition: null,
   revealedHints: {},
   newlyUnlockedAchievements: [],
   levelJustCompleted: false,
   simVersion: 0,
 
   async initGame() {
-    const profile = await loadProfile()
-    set({ profile, isLoaded: true })
+    const [profile, savedCluster] = await Promise.all([loadProfile(), loadMachineCluster()])
+    const cluster = new MachineCluster(savedCluster?.snapshots || null)
+    const activeMachineId = get().activeMachineId || 'workstation-01'
+    set({
+      profile,
+      cluster,
+      simulator: cluster.getMachine(activeMachineId),
+      clusterAlerts: cluster.syncTelemetry(),
+      savedPlayerPosition: savedCluster?.playerPosition || null,
+      isLoaded: true,
+    })
     await get().loadLevel(profile.currentLevelId ?? 0)
+  },
+
+  selectMachine(machineId) {
+    const { cluster } = get()
+    const sim = cluster.getMachine(machineId)
+    set({
+      activeMachineId: machineId,
+      simulator: sim,
+      clusterAlerts: cluster.syncTelemetry(),
+      simVersion: get().simVersion + 1,
+    })
   },
 
   async loadLevel(levelId, forceReset = false) {
@@ -77,14 +105,15 @@ export const useGameStore = create((set, get) => ({
     })
   },
 
-  async executeCommand(commandLine) {
-    const { simulator, soc, activeLevelId, profile, revealedHints } = get()
+  async executeCommand(commandLine, playerPos = null) {
+    const { simulator, cluster, soc, activeLevelId, profile, revealedHints } = get()
     const level = getLevelById(activeLevelId)
 
     const result = await simulator.execute(commandLine)
     const simState = simulator.getState()
     const missionStatus = evaluateLevelCompletion(level, simState)
     const socMetrics = soc.getMetrics(simState)
+    const clusterAlerts = cluster.syncTelemetry()
 
     const updatedProfile = {
       ...profile,
@@ -115,11 +144,13 @@ export const useGameStore = create((set, get) => ({
 
     await saveProfile(updatedProfile)
     await saveLevelSnapshot(level.id, simulator.getSnapshot())
+    await saveMachineCluster(cluster.serializeAll(), playerPos)
 
     set({
       profile: updatedProfile,
       missionStatus,
       socMetrics,
+      clusterAlerts,
       levelJustCompleted: levelJustCompleted || get().levelJustCompleted,
       newlyUnlockedAchievements: [
         ...get().newlyUnlockedAchievements,
@@ -129,6 +160,18 @@ export const useGameStore = create((set, get) => ({
     })
 
     return result
+  },
+
+  async resetClusterLab() {
+    await clearMachineCluster()
+    const freshCluster = new MachineCluster()
+    const { activeMachineId } = get()
+    set({
+      cluster: freshCluster,
+      simulator: freshCluster.getMachine(activeMachineId),
+      clusterAlerts: freshCluster.syncTelemetry(),
+      simVersion: get().simVersion + 1,
+    })
   },
 
   revealHint(taskId) {

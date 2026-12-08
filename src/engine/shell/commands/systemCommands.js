@@ -287,11 +287,13 @@ export function createSystemCommands() {
       }
     },
 
-    df() {
+    df(args, ctx) {
+      const stats = ctx.vfs.getDiskStats()
+      const toMb = (b) => `${(b / (1024 * 1024)).toFixed(1)}M`
       return {
         stdout: [
           'Filesystem      Size  Used Avail Use% Mounted on',
-          '/dev/vda1        40G  6.4G   32G  17% /',
+          `/dev/vda1       ${toMb(stats.totalBytes).padEnd(5)} ${toMb(stats.usedBytes).padEnd(5)} ${toMb(stats.availBytes).padEnd(5)} ${String(stats.usedPct + '%').padEnd(4)} /`,
           'tmpfs           2.0G  1.2M  2.0G   1% /run',
         ].join('\n') + '\n',
         exitCode: 0,

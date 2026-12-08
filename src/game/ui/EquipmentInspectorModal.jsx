@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react'
 import { Cable, DoorOpen, HardDrive, Network, Power, Server, Terminal, X } from 'lucide-react'
 import { useWorld3dStore } from '../../store/world3dStore.js'
 import { useGameStore } from '../../store/gameStore.js'
 import { Badge, Button } from '../../components/ui/Primitives.jsx'
+import { ServerDashboardView } from './ServerDashboardView.jsx'
 
 export function EquipmentInspectorModal() {
+  const [tab, setTab] = useState('dashboard')
   const isOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
   const device = useWorld3dStore((s) => s.interaction.activeEquipmentDevice)
   const rackDoorsOpen = useWorld3dStore((s) => s.interaction.rackDoorsOpen)
@@ -16,29 +19,41 @@ export function EquipmentInspectorModal() {
   const setCableConnected = useWorld3dStore((s) => s.setCableConnected)
   const openTerminalInteraction = useWorld3dStore((s) => s.openTerminalInteraction)
 
-  const simulator = useGameStore((s) => s.simulator)
+  const cluster = useGameStore((s) => s.cluster)
+  const selectMachine = useGameStore((s) => s.selectMachine)
   const simVersion = useGameStore((s) => s.simVersion)
   void simVersion
 
+  const machineId = device?.machineId || 'server-01'
+
+  useEffect(() => {
+    if (isOpen && machineId) {
+      selectMachine(machineId)
+    }
+  }, [isOpen, machineId, selectMachine])
+
   if (!isOpen || !device) return null
 
+  const machineSim = cluster.getMachine(machineId)
   const powered = equipmentPower[device.id] ?? true
   const cabled = cableConnected[device.id] ?? true
   const doorOpen = Boolean(rackDoorsOpen[device.id])
-  const eth0 = simulator.network.getInterfaces().find((i) => i.name === 'eth0')
-  const nginxUnit = simulator.services.getUnit('nginx')
+  const eth0 = machineSim.network.getInterfaces().find((i) => i.name === 'eth0')
+  const primarySvc = cluster.getDefinition(machineId).primaryService
+  const unit = primarySvc ? machineSim.services.getUnit(primarySvc.name) : null
 
   const handleTogglePower = () => {
     const next = !powered
     setEquipmentPower(device.id, next)
-    if (nginxUnit) {
+    if (unit) {
       try {
-        if (next) simulator.services.start('nginx')
-        else simulator.services.stop('nginx')
+        if (next) machineSim.services.start(unit.name)
+        else machineSim.services.stop(unit.name)
       } catch {
-        // ignore if config invalid
+        // ignore
       }
     }
+    cluster.syncTelemetry()
     useGameStore.setState((s) => ({ simVersion: s.simVersion + 1 }))
   }
 
@@ -46,10 +61,11 @@ export function EquipmentInspectorModal() {
     const next = !cabled
     setCableConnected(device.id, next)
     try {
-      simulator.network.setInterfaceState('eth0', next ? 'UP' : 'DOWN')
+      machineSim.network.setInterfaceState('eth0', next ? 'UP' : 'DOWN')
     } catch {
       // ignore
     }
+    cluster.syncTelemetry()
     useGameStore.setState((s) => ({ simVersion: s.simVersion + 1 }))
   }
 
@@ -92,46 +108,59 @@ export function EquipmentInspectorModal() {
           </Button>
         </div>
 
-        {/* Hardware & Live Simulator Telemetry */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 font-mono text-xs">
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2">
-            <div className="flex items-center gap-2 text-emerald-400 font-semibold">
-              <HardDrive className="h-4 w-4" />
-              Drive Bays &amp; Storage
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Bay 0 (/dev/nvme0n1)</span>
-              <Badge variant={powered ? 'emerald' : 'default'}>{powered ? 'ONLINE' : 'OFFLINE'}</Badge>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Bay 1 (RAID-1 Mirror)</span>
-              <Badge variant={powered ? 'emerald' : 'default'}>{powered ? 'HEALTHY' : 'OFFLINE'}</Badge>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Web Service (nginx)</span>
-              <span>{nginxUnit?.active || 'inactive'}</span>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2">
-            <div className="flex items-center gap-2 text-cyan-400 font-semibold">
-              <Network className="h-4 w-4" />
-              Network Interface Telemetry
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>eth0 Link State</span>
-              <Badge variant={eth0?.state === 'UP' ? 'emerald' : 'rose'}>{eth0?.state || 'DOWN'}</Badge>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>IPv4 Address</span>
-              <span>{eth0?.ipv4 || 'N/A'}</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Switch Uplink</span>
-              <span>{cabled ? '10GbE FULL DUPLEX' : 'NO CARRIER'}</span>
-            </div>
-          </div>
+        {/* Tabs */}
+        <div className="flex gap-2 border-b border-slate-800 pb-2">
+          <Button size="sm" variant={tab === 'dashboard' ? 'primary' : 'secondary'} onClick={() => setTab('dashboard')}>
+            Server Dashboard ({machineId})
+          </Button>
+          <Button size="sm" variant={tab === 'hardware' ? 'primary' : 'secondary'} onClick={() => setTab('hardware')}>
+            Physical Hardware &amp; Drives
+          </Button>
         </div>
+
+        {tab === 'dashboard' ? (
+          <ServerDashboardView machineId={machineId} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 font-mono text-xs">
+            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+                <HardDrive className="h-4 w-4" />
+                Drive Bays &amp; Storage
+              </div>
+              <div className="flex justify-between text-slate-300">
+                <span>Bay 0 (/dev/nvme0n1)</span>
+                <Badge variant={powered ? 'emerald' : 'default'}>{powered ? 'ONLINE' : 'OFFLINE'}</Badge>
+              </div>
+              <div className="flex justify-between text-slate-300">
+                <span>Bay 1 (RAID-1 Mirror)</span>
+                <Badge variant={powered ? 'emerald' : 'default'}>{powered ? 'HEALTHY' : 'OFFLINE'}</Badge>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Primary Service ({primarySvc?.name || 'none'})</span>
+                <span>{unit?.active || 'n/a'}</span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-cyan-400 font-semibold">
+                <Network className="h-4 w-4" />
+                Network Interface Telemetry
+              </div>
+              <div className="flex justify-between text-slate-300">
+                <span>eth0 Link State</span>
+                <Badge variant={eth0?.state === 'UP' ? 'emerald' : 'rose'}>{eth0?.state || 'DOWN'}</Badge>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>IPv4 Address</span>
+                <span>{eth0?.ipv4 || 'N/A'}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Switch Uplink</span>
+                <span>{cabled ? '10GbE FULL DUPLEX' : 'NO CARRIER'}</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center justify-between pt-2 border-t border-slate-800">
           <Button

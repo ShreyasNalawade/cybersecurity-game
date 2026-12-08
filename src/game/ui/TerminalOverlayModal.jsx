@@ -10,13 +10,18 @@ export function TerminalOverlayModal() {
   const closeTerminalInteraction = useWorld3dStore((s) => s.closeTerminalInteraction)
 
   const activeLevelId = useGameStore((s) => s.activeLevelId)
+  const activeMachineId = useGameStore((s) => s.activeMachineId)
+  const selectMachine = useGameStore((s) => s.selectMachine)
   const loadLevel = useGameStore((s) => s.loadLevel)
 
   useEffect(() => {
+    if (isTerminalOpen && device?.machineId && device.machineId !== activeMachineId) {
+      selectMachine(device.machineId)
+    }
     if (isTerminalOpen && device?.levelId !== undefined && device.levelId !== activeLevelId) {
       loadLevel(device.levelId)
     }
-  }, [isTerminalOpen, device, activeLevelId, loadLevel])
+  }, [isTerminalOpen, device, activeLevelId, activeMachineId, selectMachine, loadLevel])
 
   if (!isTerminalOpen || !device) return null
 

@@ -15,6 +15,9 @@ export class ShellEngine {
     this.logging = logging
 
     const currentUser = this.users.getCurrentUser()
+    const hostname = this.vfs.exists('/etc/hostname')
+      ? this.vfs.readFile('/etc/hostname', { bypassPerms: true }).trim()
+      : 'lq-server-01'
     this.cwd = currentUser.home
     this.lastExitCode = 0
     this.history = []
@@ -22,7 +25,7 @@ export class ShellEngine {
       USER: currentUser.username,
       HOME: currentUser.home,
       PWD: this.cwd,
-      HOSTNAME: 'lq-server-01',
+      HOSTNAME: hostname,
       SHELL: '/bin/bash',
       PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
       TERM: 'xterm-256color',
@@ -210,11 +213,14 @@ export class ShellEngine {
 
   getPrompt() {
     const user = this.users.getCurrentUser()
+    const hostname = this.vfs.exists('/etc/hostname')
+      ? this.vfs.readFile('/etc/hostname', { bypassPerms: true }).trim()
+      : this.env.HOSTNAME || 'lq-server-01'
     const displayCwd = this.cwd.startsWith(user.home)
       ? '~' + this.cwd.slice(user.home.length)
       : this.cwd
     const symbol = user.uid === 0 ? '#' : '$'
-    return `${user.username}@lq-server-01:${displayCwd || '/'}${symbol} `
+    return `${user.username}@${hostname}:${displayCwd || '/'}${symbol} `
   }
 
   serialize() {

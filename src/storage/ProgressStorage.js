@@ -1,7 +1,7 @@
 import { openDB } from 'idb'
 
 const DB_NAME = 'linux-quest-db'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 export const DEFAULT_PROFILE = {
   id: 'player',
@@ -22,6 +22,9 @@ async function getDb() {
       if (!db.objectStoreNames.contains('snapshots')) {
         db.createObjectStore('snapshots', { keyPath: 'levelId' })
       }
+      if (!db.objectStoreNames.contains('machines')) {
+        db.createObjectStore('machines', { keyPath: 'id' })
+      }
     },
   })
 }
@@ -41,7 +44,7 @@ export async function saveProfile(profile) {
     const db = await getDb()
     await db.put('profile', { ...DEFAULT_PROFILE, ...profile, id: 'player' })
   } catch {
-    // Graceful fallback if storage quota or IndexedDB is blocked
+    // Graceful fallback
   }
 }
 
@@ -73,11 +76,45 @@ export async function clearLevelSnapshot(levelId) {
   }
 }
 
+export async function saveMachineCluster(clusterSnapshots, playerPosition = null) {
+  try {
+    const db = await getDb()
+    await db.put('machines', {
+      id: 'cluster-state',
+      snapshots: clusterSnapshots,
+      playerPosition,
+      updatedAt: Date.now(),
+    })
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadMachineCluster() {
+  try {
+    const db = await getDb()
+    const rec = await db.get('machines', 'cluster-state')
+    return rec || null
+  } catch {
+    return null
+  }
+}
+
+export async function clearMachineCluster() {
+  try {
+    const db = await getDb()
+    await db.delete('machines', 'cluster-state')
+  } catch {
+    // ignore
+  }
+}
+
 export async function resetAllProgress() {
   try {
     const db = await getDb()
     await db.clear('profile')
     await db.clear('snapshots')
+    await db.clear('machines')
   } catch {
     // ignore
   }

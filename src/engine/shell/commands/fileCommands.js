@@ -446,5 +446,44 @@ export function createFileCommands() {
       const hex = (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(4)
       return { stdout: `${hex}  ${args[0]}\n`, exitCode: 0 }
     },
+
+    fallocate(args, ctx) {
+      const { values, positional } = parseFlags(args, ['l'])
+      const sizeSpec = values.l || '1M'
+      const target = positional[0]
+      if (!target) return { stderr: 'fallocate: missing file operand\n', exitCode: 1 }
+      const match = sizeSpec.match(/^(\d+)([KMG]?)$/i)
+      if (!match) return { stderr: `fallocate: invalid length '${sizeSpec}'\n`, exitCode: 1 }
+      const mult = match[2].toUpperCase() === 'G' ? 1024 * 1024 * 1024 : match[2].toUpperCase() === 'M' ? 1024 * 1024 : match[2].toUpperCase() === 'K' ? 1024 : 1
+      const bytes = Number(match[1]) * mult
+      const p = resolvePath(ctx.cwd, target, ctx.user.home)
+      const stats = ctx.vfs.getDiskStats()
+      if (bytes > stats.availBytes) {
+        return { stderr: `fallocate: ${target}: fallocate failed: No space left on device\n`, exitCode: 1 }
+      }
+      ctx.vfs.writeFile(p, '0'.repeat(bytes), { user: ctx.user })
+      return { stdout: '', exitCode: 0 }
+    },
+
+    dd(args, ctx) {
+      const kv = {}
+      for (const a of args) {
+        const idx = a.indexOf('=')
+        if (idx > 0) kv[a.slice(0, idx)] = a.slice(idx + 1)
+      }
+      if (!kv.of) return { stderr: 'dd: missing output file (of=)\n', exitCode: 1 }
+      const bsRaw = kv.bs || '512'
+      const count = Number(kv.count || 1)
+      const mult = bsRaw.toUpperCase().endsWith('M') ? 1024 * 1024 : bsRaw.toUpperCase().endsWith('K') ? 1024 : 1
+      const bsNum = parseInt(bsRaw, 10) || 512
+      const bytes = bsNum * mult * count
+      const p = resolvePath(ctx.cwd, kv.of, ctx.user.home)
+      const stats = ctx.vfs.getDiskStats()
+      if (bytes > stats.availBytes) {
+        return { stderr: `dd: error writing '${kv.of}': No space left on device\n`, exitCode: 1 }
+      }
+      ctx.vfs.writeFile(p, '0'.repeat(bytes), { user: ctx.user })
+      return { stdout: `${count}+0 records in\n${count}+0 records out\n${bytes} bytes copied\n`, exitCode: 0 }
+    },
   }
 }

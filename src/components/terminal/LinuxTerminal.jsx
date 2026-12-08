@@ -3,6 +3,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { RotateCcw, Terminal as TerminalIcon } from 'lucide-react'
 import { useGameStore } from '../../store/gameStore.js'
+import { useWorld3dStore } from '../../store/world3dStore.js'
 import { Button } from '../ui/Primitives.jsx'
 
 function toCrLf(str) {
@@ -17,6 +18,7 @@ export function LinuxTerminal({ level, onResetLevel }) {
   const historyIdxRef = useRef(-1)
 
   const simulator = useGameStore((s) => s.simulator)
+  const activeMachineId = useGameStore((s) => s.activeMachineId)
   const executeCommand = useGameStore((s) => s.executeCommand)
   const activeLevelId = useGameStore((s) => s.activeLevelId)
 
@@ -79,7 +81,8 @@ export function LinuxTerminal({ level, onResetLevel }) {
         term.write('\r\n')
 
         if (cmd.trim()) {
-          const res = await executeCommand(cmd)
+          const playerPos = useWorld3dStore.getState().player.position
+          const res = await executeCommand(cmd, playerPos)
           if (res.clear) {
             term.clear()
           }
@@ -167,15 +170,15 @@ export function LinuxTerminal({ level, onResetLevel }) {
     }
   }, [executeCommand, writePrompt])
 
-  // Print level welcome banner whenever activeLevelId changes
+  // Print level welcome banner whenever activeLevelId or activeMachineId changes
   useEffect(() => {
     const term = termRef.current
     if (!term || !level) return
     bufferRef.current = ''
     historyIdxRef.current = -1
     term.reset()
-    term.writeln(`\x1b[1;36m=== LINUX QUEST // LEVEL ${level.id}: ${level.title.toUpperCase()} ===\x1b[0m`)
-    term.writeln(`\x1b[90mNode: lq-server-01 (Ubuntu 24.04 LTS) | Type 'help' for commands\x1b[0m\r\n`)
+    term.writeln(`\x1b[1;36m=== LINUX QUEST // ${activeMachineId.toUpperCase()} (LEVEL ${level.id}) ===\x1b[0m`)
+    term.writeln(`\x1b[90mNode: ${activeMachineId} (Ubuntu 24.04 LTS) | Type 'help' for commands\x1b[0m\r\n`)
     writePrompt()
     setTimeout(() => {
       try {
@@ -185,7 +188,7 @@ export function LinuxTerminal({ level, onResetLevel }) {
         // ignore
       }
     }, 50)
-  }, [activeLevelId, level, writePrompt, simulator])
+  }, [activeLevelId, activeMachineId, level, writePrompt, simulator])
 
   const injectCommand = (cmd) => {
     const term = termRef.current
@@ -209,7 +212,7 @@ export function LinuxTerminal({ level, onResetLevel }) {
           </div>
           <TerminalIcon className="ml-2 h-4 w-4 text-emerald-400" />
           <span className="font-mono text-xs font-medium text-slate-300">
-            ssh analyst@lq-server-01 — bash
+            ssh analyst@{activeMachineId} — bash
           </span>
         </div>
         <div className="flex items-center gap-2">
