@@ -7,6 +7,7 @@ import { PlayerAvatar } from '../character/PlayerAvatar.jsx'
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera.jsx'
 import { InteractableObject } from '../interactions/InteractableObject.jsx'
 import { ServerRack } from '../objects/ServerRack.jsx'
+import { NetworkEquipmentRack } from '../objects/NetworkEquipmentRack.jsx'
 import { WorkstationDesk } from '../objects/WorkstationDesk.jsx'
 import { BuildingDoor } from '../objects/BuildingDoor.jsx'
 import { ElevatorSystem } from '../objects/ElevatorSystem.jsx'
@@ -18,11 +19,17 @@ import {
   StorageCrates,
 } from '../objects/RoomProps.jsx'
 import { INTERACTABLE_DEVICES } from '../world/BuildingLayout.js'
+import { useWorld3dStore } from '../../store/world3dStore.js'
 import { AssetRegistry } from '../core/AssetRegistry.js'
 import { disposeObject3D } from '../../utils/disposal.js'
 
 export function CompanyHQScene({ keysRef, pollGamepad }) {
   const { scene } = useThree()
+  const rackDoorsOpen = useWorld3dStore((s) => s.interaction.rackDoorsOpen)
+  const equipmentPower = useWorld3dStore((s) => s.interaction.equipmentPower)
+  const cableConnected = useWorld3dStore((s) => s.interaction.cableConnected)
+  const activeTerminalId = useWorld3dStore((s) => s.interaction.activeTerminalDevice?.id)
+  const openEquipmentInspector = useWorld3dStore((s) => s.openEquipmentInspector)
 
   useEffect(() => {
     return () => {
@@ -55,13 +62,13 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
         <BuildingDoor id="door-2-dc" label="2-01 Data Center" position={[-7, 9.0, -2]} />
         <BuildingDoor id="door-2-srv" label="2-02 Server Room" position={[7, 9.0, -2]} />
         <group position={[-10, 9.0, -8]}>
-          <ServerRack statusColor="#3b82f6" />
+          <ServerRack rackId="DC-01" statusColor="#3b82f6" />
         </group>
         <group position={[-7, 9.0, -8]}>
-          <ServerRack statusColor="#10b981" />
+          <ServerRack rackId="DC-02" statusColor="#10b981" />
         </group>
         <group position={[10, 9.0, -8]}>
-          <ServerRack statusColor="#0ea5e9" />
+          <ServerRack rackId="SRV-03" statusColor="#0ea5e9" />
         </group>
         <StorageCrates position={[4, 9.0, 7]} />
 
@@ -75,16 +82,41 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
         <BuildingDoor id="door-4-trn" label="4-02 Training Lab" position={[7, 18.0, -2]} />
         <LabBench position={[7, 18.0, -8]} />
 
-        {/* Interactive Terminals & Server Racks */}
-        {INTERACTABLE_DEVICES.map((device) => (
-          <InteractableObject key={device.id} device={device}>
-            {device.type === 'server-rack' ? (
-              <ServerRack statusColor="#10b981" />
-            ) : (
-              <WorkstationDesk screenColor={device.type === 'security-terminal' ? '#f43f5e' : '#10b981'} />
-            )}
-          </InteractableObject>
-        ))}
+        {/* Interactive Workstations, Server Racks & Network Equipment */}
+        {INTERACTABLE_DEVICES.map((device) => {
+          const isHardware = device.type === 'server-rack' || device.type === 'network-equipment'
+          return (
+            <InteractableObject
+              key={device.id}
+              device={device}
+              interactionName={
+                isHardware ? `Inspect ${device.title}` : 'Use workstation'
+              }
+              interactionType={device.type}
+              onInteract={isHardware ? () => openEquipmentInspector(device) : undefined}
+            >
+              {device.type === 'server-rack' ? (
+                <ServerRack
+                  rackId="RACK-2A"
+                  statusColor="#10b981"
+                  powered={equipmentPower[device.id] ?? true}
+                  doorOpen={Boolean(rackDoorsOpen[device.id])}
+                />
+              ) : device.type === 'network-equipment' ? (
+                <NetworkEquipmentRack
+                  label="NET-2B"
+                  powered={equipmentPower[device.id] ?? true}
+                  cableConnected={cableConnected[device.id] ?? true}
+                />
+              ) : (
+                <WorkstationDesk
+                  screenColor={device.type === 'security-terminal' ? '#f43f5e' : '#10b981'}
+                  isActive={activeTerminalId === device.id}
+                />
+              )}
+            </InteractableObject>
+          )
+        })}
       </PhysicsWorld>
     </>
   )

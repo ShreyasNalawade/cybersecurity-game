@@ -43,7 +43,19 @@ export function PlayerAvatar({ keysRef, pollGamepad }) {
 
     if (phase !== 'playing' || isTerminalOpen || isElevatorOpen) {
       body.setLinvel({ x: 0, y: body.linvel().y, z: 0 }, true)
-      animStateRef.current = 'idle'
+      if (isTerminalOpen) {
+        const dev = useWorld3dStore.getState().interaction.activeTerminalDevice
+        if (dev) {
+          // Seat character in front of workstation desk
+          body.setTranslation({ x: dev.position[0], y: dev.position[1] + 0.9, z: dev.position[2] + 0.85 }, true)
+          if (rigWrapperRef.current) {
+            rigWrapperRef.current.rotation.y = Math.PI
+          }
+        }
+        animStateRef.current = 'sit'
+      } else {
+        animStateRef.current = 'idle'
+      }
       return
     }
 

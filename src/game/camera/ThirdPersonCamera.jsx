@@ -85,8 +85,19 @@ export function ThirdPersonCamera({ pollGamepad }) {
       }
     }
 
-    const p = useWorld3dStore.getState().player.position
-    const camCfg = useWorld3dStore.getState().camera
+    const state = useWorld3dStore.getState()
+    const p = state.player.position
+    const camCfg = state.camera
+
+    if (camCfg.mode === 'workstation' && state.interaction.activeTerminalDevice) {
+      const devPos = state.interaction.activeTerminalDevice.position
+      desiredPos.set(devPos[0], devPos[1] + 1.55, devPos[2] + 1.35)
+      pivotVec.set(devPos[0], devPos[1] + 1.18, devPos[2] - 0.15)
+      camera.position.lerp(desiredPos, Math.min(1, delta * 8))
+      camera.lookAt(pivotVec)
+      return
+    }
+
     const yaw = yawRef.current
     const pitch = pitchRef.current
 

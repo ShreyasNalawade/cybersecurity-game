@@ -74,8 +74,19 @@ export const useWorld3dStore = create((set, get) => ({
     nearbyTarget: null,
     activeTerminalDevice: null,
     isTerminalOpen: false,
+    activeEquipmentDevice: null,
+    isEquipmentOpen: false,
     isElevatorOpen: false,
     pendingTeleport: null, // [x, y, z] consumed by PlayerAvatar
+    rackDoorsOpen: {}, // { [rackId]: boolean }
+    equipmentPower: {
+      'f2-rack-core': true,
+      'f2-net-switch': true,
+    },
+    cableConnected: {
+      'f2-rack-core': true,
+      'f2-net-switch': true,
+    },
   },
 
   // 6. Mission state (synced with active Linux Quest level)
@@ -138,8 +149,12 @@ export const useWorld3dStore = create((set, get) => ({
       set((s) => ({ interaction: { ...s.interaction, isElevatorOpen: false } }))
       return
     }
+    if (interaction.isEquipmentOpen) {
+      set((s) => ({ interaction: { ...s.interaction, isEquipmentOpen: false, activeEquipmentDevice: null } }))
+      return
+    }
     if (interaction.isTerminalOpen) {
-      set((s) => ({ interaction: { ...s.interaction, isTerminalOpen: false, activeTerminalDevice: null } }))
+      get().closeTerminalInteraction()
       return
     }
     if (inventory.isOpen) {
@@ -222,6 +237,15 @@ export const useWorld3dStore = create((set, get) => ({
         activeTerminalDevice: target,
         isTerminalOpen: true,
       },
+      camera: {
+        ...s.camera,
+        mode: 'workstation',
+      },
+      player: {
+        ...s.player,
+        animState: 'sit',
+        statusLabel: 'WORKSTATION_LINK',
+      },
     }))
   },
 
@@ -231,6 +255,71 @@ export const useWorld3dStore = create((set, get) => ({
         ...s.interaction,
         activeTerminalDevice: null,
         isTerminalOpen: false,
+      },
+      camera: {
+        ...s.camera,
+        mode: 'third-person',
+      },
+      player: {
+        ...s.player,
+        animState: 'idle',
+        statusLabel: 'OPERATIONAL',
+      },
+    }))
+  },
+
+  openEquipmentInspector(device) {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        activeEquipmentDevice: device,
+        isEquipmentOpen: true,
+      },
+    }))
+  },
+
+  closeEquipmentInspector() {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        activeEquipmentDevice: null,
+        isEquipmentOpen: false,
+      },
+    }))
+  },
+
+  toggleRackDoor(rackId) {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        rackDoorsOpen: {
+          ...s.interaction.rackDoorsOpen,
+          [rackId]: !s.interaction.rackDoorsOpen[rackId],
+        },
+      },
+    }))
+  },
+
+  setEquipmentPower(deviceId, powered) {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        equipmentPower: {
+          ...s.interaction.equipmentPower,
+          [deviceId]: powered,
+        },
+      },
+    }))
+  },
+
+  setCableConnected(deviceId, connected) {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        cableConnected: {
+          ...s.interaction.cableConnected,
+          [deviceId]: connected,
+        },
       },
     }))
   },

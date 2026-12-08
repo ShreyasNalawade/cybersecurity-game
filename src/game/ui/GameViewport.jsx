@@ -11,6 +11,7 @@ import { PauseMenu } from './PauseMenu.jsx'
 import { InventoryModal } from './InventoryModal.jsx'
 import { TerminalOverlayModal } from './TerminalOverlayModal.jsx'
 import { ElevatorModal } from './ElevatorModal.jsx'
+import { EquipmentInspectorModal } from './EquipmentInspectorModal.jsx'
 
 const CompanyHQScene = lazy(() =>
   import('../scenes/CompanyHQScene.jsx').then((m) => ({ default: m.CompanyHQScene }))
@@ -20,6 +21,7 @@ export function GameViewport() {
   const phase = useWorld3dStore((s) => s.world.phase)
   const settings = useWorld3dStore((s) => s.settings)
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
+  const isEquipmentOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
   const openTerminalInteraction = useWorld3dStore((s) => s.openTerminalInteraction)
   const toggleInventory = useWorld3dStore((s) => s.toggleInventory)
   const togglePause = useWorld3dStore((s) => s.togglePause)
@@ -39,7 +41,7 @@ export function GameViewport() {
   }, [openTerminalInteraction, settings.masterVolume, settings.muted])
 
   const { keysRef, pollGamepad } = useKeyboardControls({
-    enabled: phase === 'playing' && !isTerminalOpen && !settings.isOpen,
+    enabled: phase === 'playing' && !isTerminalOpen && !isEquipmentOpen && !settings.isOpen,
     onInteract: handleInteract,
     onToggleInventory: () => toggleInventory(),
     onEscape: togglePause,
@@ -67,6 +69,7 @@ export function GameViewport() {
       <InventoryModal />
       <TerminalOverlayModal />
       <ElevatorModal />
+      <EquipmentInspectorModal />
     </div>
   )
 }

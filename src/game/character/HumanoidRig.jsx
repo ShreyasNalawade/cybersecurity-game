@@ -54,6 +54,11 @@ export function HumanoidRig({ animStateRef, turnLeanRef }) {
     } else if (state === 'turn') {
       legAngle = Math.sin(t * 10) * 0.18
       armAngle = 0.1
+    } else if (state === 'sit') {
+      bodyBob = -0.32
+      torsoPitch = 0.05
+      legAngle = -1.35
+      armAngle = 0.55
     }
 
     const lerpRate = Math.min(1, delta * 14)
