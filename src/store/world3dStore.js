@@ -41,15 +41,20 @@ export const useWorld3dStore = create((set, get) => ({
     rotationY: Math.PI,
     isMoving: false,
     isSprinting: false,
+    isGrounded: true,
+    animState: 'idle', // 'idle' | 'walk' | 'run' | 'jump' | 'land' | 'turn'
+    stamina: 100, // 0-100 non-combat operative stamina
+    statusLabel: 'OPERATIONAL',
   },
 
   // 3. Camera state
   camera: {
-    mode: 'third-person', // 'third-person' | 'over-shoulder'
-    distance: 7.5,
-    heightOffset: 3.8,
+    mode: 'third-person',
+    distance: 6.2,
+    minDistance: 2.0,
+    heightOffset: 1.5,
     yaw: 0,
-    pitch: 0.35,
+    pitch: 0.28,
   },
 
   // 4. Current location
@@ -142,11 +147,18 @@ export const useWorld3dStore = create((set, get) => ({
     }
   },
 
-  updatePlayerTransform(position, rotationY, isMoving, isSprinting = false) {
+  updatePlayerTransform(position, rotationY, isMoving, isSprinting = false, extra = {}) {
     const room = detectRoomAtPosition(position[0], position[2])
     const prevRoomId = get().location.roomId
     set((s) => ({
-      player: { position, rotationY, isMoving, isSprinting },
+      player: {
+        ...s.player,
+        position,
+        rotationY,
+        isMoving,
+        isSprinting,
+        ...extra,
+      },
       location:
         room.id !== prevRoomId
           ? { roomId: room.id, roomName: room.name, zone: room.zone, accent: room.accent }

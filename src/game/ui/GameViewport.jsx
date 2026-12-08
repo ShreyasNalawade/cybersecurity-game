@@ -27,13 +27,17 @@ export function GameViewport() {
 
   const handleInteract = useCallback(() => {
     const nearby = useWorld3dStore.getState().interaction.nearbyTarget
-    if (nearby) {
+    if (nearby && nearby.allowed !== false) {
       AudioController.playCue(780, 0.08, settings.masterVolume, settings.muted)
-      openTerminalInteraction(nearby)
+      if (typeof nearby.onInteract === 'function') {
+        nearby.onInteract(nearby)
+      } else {
+        openTerminalInteraction(nearby)
+      }
     }
   }, [openTerminalInteraction, settings.masterVolume, settings.muted])
 
-  const keysRef = useKeyboardControls({
+  const { keysRef, pollGamepad } = useKeyboardControls({
     enabled: phase === 'playing' && !isTerminalOpen && !settings.isOpen,
     onInteract: handleInteract,
     onToggleInventory: () => toggleInventory(),
@@ -50,7 +54,7 @@ export function GameViewport() {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
-          <CompanyHQScene keysRef={keysRef} />
+          <CompanyHQScene keysRef={keysRef} pollGamepad={pollGamepad} />
         </Suspense>
       </Canvas>
 

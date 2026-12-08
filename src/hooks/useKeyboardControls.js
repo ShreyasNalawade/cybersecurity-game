@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Tracks real-time WASD / Arrow / Shift keys in a mutable ref (zero React re-renders per frame)
- * and dispatches discrete action callbacks for E (interact), I (inventory), Escape (pause).
+ * Tracks real-time WASD / Arrow / Shift / Space keys + Gamepad polling in mutable refs
+ * (zero React re-renders per frame) and dispatches discrete callbacks for E, I, Escape.
  */
 export function useKeyboardControls({ enabled = true, onInteract, onToggleInventory, onEscape } = {}) {
   const keysRef = useRef({
@@ -11,7 +11,10 @@ export function useKeyboardControls({ enabled = true, onInteract, onToggleInvent
     left: false,
     right: false,
     sprint: false,
+    jump: false,
   })
+  const prevGamepadInteractRef = useRef(false)
+  const prevGamepadPauseRef = useRef(false)
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -27,6 +30,10 @@ export function useKeyboardControls({ enabled = true, onInteract, onToggleInvent
       if (code === 'KeyA' || code === 'ArrowLeft') keysRef.current.left = true
       if (code === 'KeyD' || code === 'ArrowRight') keysRef.current.right = true
       if (code === 'ShiftLeft' || code === 'ShiftRight') keysRef.current.sprint = true
+      if (code === 'Space') {
+        e.preventDefault()
+        keysRef.current.jump = true
+      }
 
       if (code === 'KeyE' && !e.repeat) {
         onInteract?.()
@@ -43,6 +50,7 @@ export function useKeyboardControls({ enabled = true, onInteract, onToggleInvent
       if (code === 'KeyA' || code === 'ArrowLeft') keysRef.current.left = false
       if (code === 'KeyD' || code === 'ArrowRight') keysRef.current.right = false
       if (code === 'ShiftLeft' || code === 'ShiftRight') keysRef.current.sprint = false
+      if (code === 'Space') keysRef.current.jump = false
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -53,5 +61,32 @@ export function useKeyboardControls({ enabled = true, onInteract, onToggleInvent
     }
   }, [enabled, onInteract, onToggleInventory, onEscape])
 
-  return keysRef
+  const pollGamepad = () => {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) {
+      return { moveX: 0, moveZ: 0, camX: 0, camY: 0, sprint: false, jump: false }
+    }
+    const pads = navigator.getGamepads()
+    const pad = pads?.[0]
+    if (!pad) return { moveX: 0, moveZ: 0, camX: 0, camY: 0, sprint: false, jump: false }
+
+    const deadzone = (v) => (Math.abs(v) < 0.15 ? 0 : v)
+    const moveX = deadzone(pad.axes[0] || 0)
+    const moveZ = deadzone(pad.axes[1] || 0)
+    const camX = deadzone(pad.axes[2] || 0)
+    const camY = deadzone(pad.axes[3] || 0)
+    const sprint = Boolean(pad.buttons[10]?.pressed || pad.buttons[4]?.pressed)
+    const jumpPressed = Boolean(pad.buttons[0]?.pressed)
+    const interactPressed = Boolean(pad.buttons[2]?.pressed)
+    const pausePressed = Boolean(pad.buttons[9]?.pressed)
+
+    if (interactPressed && !prevGamepadInteractRef.current && enabled) onInteract?.()
+    if (pausePressed && !prevGamepadPauseRef.current) onEscape?.()
+
+    prevGamepadInteractRef.current = interactPressed
+    prevGamepadPauseRef.current = pausePressed
+
+    return { moveX, moveZ, camX, camY, sprint, jump: jumpPressed }
+  }
+
+  return { keysRef, pollGamepad }
 }

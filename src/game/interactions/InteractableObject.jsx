@@ -1,9 +1,21 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useWorld3dStore } from '../../store/world3dStore.js'
+import { evaluateInteraction } from './interactionEvaluator.js'
 
-export function InteractableObject({ device, radius = 2.8, children }) {
-  const groupRef = useRef(null)
+/**
+ * Reusable 3D Interaction Component.
+ * Supports interactionName, interactionRange, interactionType, requiredPlayerState, and onInteract.
+ */
+export function InteractableObject({
+  device,
+  interactionName,
+  interactionRange = 2.8,
+  interactionType,
+  requiredPlayerState,
+  onInteract,
+  children,
+}) {
   const ringRef = useRef(null)
 
   const nearbyId = useWorld3dStore((s) => s.interaction.nearbyTarget?.id)
@@ -11,14 +23,27 @@ export function InteractableObject({ device, radius = 2.8, children }) {
   const isNear = nearbyId === device.id
 
   useFrame(({ clock }) => {
-    const playerPos = useWorld3dStore.getState().player.position
-    const dx = playerPos[0] - device.position[0]
-    const dz = playerPos[2] - device.position[2]
-    const distSq = dx * dx + dz * dz
+    const state = useWorld3dStore.getState()
+    const check = evaluateInteraction(
+      state.player.position,
+      device.position,
+      interactionRange,
+      requiredPlayerState,
+      state.player,
+      state.inventory
+    )
 
-    if (distSq <= radius * radius) {
-      setNearbyTarget(device)
-    } else if (useWorld3dStore.getState().interaction.nearbyTarget?.id === device.id) {
+    if (check.inRange) {
+      setNearbyTarget({
+        ...device,
+        interactionName: interactionName || device.title,
+        interactionType: interactionType || device.type,
+        interactionRange,
+        allowed: check.allowed,
+        deniedReason: check.reason,
+        onInteract,
+      })
+    } else if (state.interaction.nearbyTarget?.id === device.id) {
       setNearbyTarget(null)
     }
 
@@ -29,9 +54,8 @@ export function InteractableObject({ device, radius = 2.8, children }) {
   })
 
   return (
-    <group ref={groupRef} position={device.position} rotation={device.rotation || [0, 0, 0]}>
+    <group position={device.position} rotation={device.rotation || [0, 0, 0]}>
       {children}
-      {/* Subtle floor interaction ring */}
       <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
         <ringGeometry args={[1.05, 1.2, 32]} />
         <meshBasicMaterial

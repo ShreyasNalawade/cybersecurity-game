@@ -10,11 +10,12 @@ import { ThirdPersonCamera } from '../camera/ThirdPersonCamera.jsx'
 import { InteractableObject } from '../interactions/InteractableObject.jsx'
 import { ServerRack } from '../objects/ServerRack.jsx'
 import { WorkstationDesk } from '../objects/WorkstationDesk.jsx'
+import { SecurityDoor } from '../objects/SecurityDoor.jsx'
 import { HQ_ROOMS, INTERACTABLE_DEVICES } from '../world/BuildingLayout.js'
 import { AssetRegistry } from '../core/AssetRegistry.js'
 import { disposeObject3D } from '../../utils/disposal.js'
 
-export function CompanyHQScene({ keysRef }) {
+export function CompanyHQScene({ keysRef, pollGamepad }) {
   const { scene } = useThree()
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function CompanyHQScene({ keysRef }) {
   return (
     <>
       <LightingRig />
-      <ThirdPersonCamera />
+      <InstancedFloorTiles />
 
       {/* Room Floor Labels */}
       {HQ_ROOMS.map((room) => (
@@ -49,11 +50,11 @@ export function CompanyHQScene({ keysRef }) {
         </Text>
       ))}
 
-      <InstancedFloorTiles />
-
       <PhysicsWorld>
+        <ThirdPersonCamera pollGamepad={pollGamepad} />
         <GroundAndWalls />
-        <PlayerAvatar keysRef={keysRef} />
+        <SecurityDoor id="door-soc-warroom" position={[0, 0, -12]} />
+        <PlayerAvatar keysRef={keysRef} pollGamepad={pollGamepad} />
 
         {INTERACTABLE_DEVICES.map((device) => (
           <InteractableObject key={device.id} device={device}>
