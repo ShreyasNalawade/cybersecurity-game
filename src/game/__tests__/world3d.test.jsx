@@ -31,10 +31,10 @@ describe('Phase 1 3D Open-World Architecture', () => {
   })
 
   it('detects rooms accurately as the player explores CyberOps HQ', () => {
-    expect(detectRoomAtPosition(0, 10).id).toBe('lobby')
-    expect(detectRoomAtPosition(-7, -2).id).toBe('ops-bullpen')
-    expect(detectRoomAtPosition(6, -3).id).toBe('server-room')
-    expect(detectRoomAtPosition(0, -18).id).toBe('soc-warroom')
+    expect(detectRoomAtPosition(0, 10, 0).id).toBe('gf-lobby')
+    expect(detectRoomAtPosition(-7, -8, 4.5).id).toBe('f1-workstations')
+    expect(detectRoomAtPosition(7, -8, 9.0).id).toBe('f2-server-room')
+    expect(detectRoomAtPosition(-7, -8, 13.5).id).toBe('f3-soc-ops')
   })
 
   it('transitions cleanly through menu -> loading -> playing -> paused and terminal interaction', () => {
@@ -47,8 +47,8 @@ describe('Phase 1 3D Open-World Architecture', () => {
     store.setLoadingProgress(100, 'Ready')
     expect(useWorld3dStore.getState().world.phase).toBe('playing')
 
-    store.updatePlayerTransform([-7, 1.1, -2], 0, true, false)
-    expect(useWorld3dStore.getState().location.roomId).toBe('ops-bullpen')
+    store.updatePlayerTransform([-7, 5.5, -8], 0, true, false)
+    expect(useWorld3dStore.getState().location.roomId).toBe('f1-workstations')
 
     const dev = INTERACTABLE_DEVICES[0]
     store.setNearbyTarget(dev)

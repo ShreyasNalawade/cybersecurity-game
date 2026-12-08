@@ -10,6 +10,7 @@ import { InteractionPromptHud } from './InteractionPromptHud.jsx'
 import { PauseMenu } from './PauseMenu.jsx'
 import { InventoryModal } from './InventoryModal.jsx'
 import { TerminalOverlayModal } from './TerminalOverlayModal.jsx'
+import { ElevatorModal } from './ElevatorModal.jsx'
 
 const CompanyHQScene = lazy(() =>
   import('../scenes/CompanyHQScene.jsx').then((m) => ({ default: m.CompanyHQScene }))
@@ -65,6 +66,7 @@ export function GameViewport() {
       <PauseMenu />
       <InventoryModal />
       <TerminalOverlayModal />
+      <ElevatorModal />
     </div>
   )
 }

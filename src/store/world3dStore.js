@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { detectRoomAtPosition } from '../game/world/BuildingLayout.js'
+import { detectLocationAtPosition } from '../game/world/BuildingLayout.js'
 
 const DEFAULT_INVENTORY = [
   {
@@ -59,17 +59,23 @@ export const useWorld3dStore = create((set, get) => ({
 
   // 4. Current location
   location: {
-    roomId: 'lobby',
-    roomName: 'HQ Security Lobby',
+    floorIndex: 0,
+    floorCode: 'G',
+    floorName: 'Ground Floor — Reception & Security',
+    roomId: 'gf-lobby',
+    roomNumber: 'G-01',
+    roomName: 'Main Lobby',
     zone: 'PUBLIC_ACCESS',
     accent: '#10b981',
   },
 
   // 5. Interaction state
   interaction: {
-    nearbyTarget: null, // { id, title, subtitle, type, levelId }
+    nearbyTarget: null,
     activeTerminalDevice: null,
     isTerminalOpen: false,
+    isElevatorOpen: false,
+    pendingTeleport: null, // [x, y, z] consumed by PlayerAvatar
   },
 
   // 6. Mission state (synced with active Linux Quest level)
@@ -128,6 +134,10 @@ export const useWorld3dStore = create((set, get) => ({
 
   togglePause() {
     const { world, interaction, inventory, settings } = get()
+    if (interaction.isElevatorOpen) {
+      set((s) => ({ interaction: { ...s.interaction, isElevatorOpen: false } }))
+      return
+    }
     if (interaction.isTerminalOpen) {
       set((s) => ({ interaction: { ...s.interaction, isTerminalOpen: false, activeTerminalDevice: null } }))
       return
@@ -148,7 +158,7 @@ export const useWorld3dStore = create((set, get) => ({
   },
 
   updatePlayerTransform(position, rotationY, isMoving, isSprinting = false, extra = {}) {
-    const room = detectRoomAtPosition(position[0], position[2])
+    const loc = detectLocationAtPosition(position[0], position[1], position[2])
     const prevRoomId = get().location.roomId
     set((s) => ({
       player: {
@@ -160,9 +170,38 @@ export const useWorld3dStore = create((set, get) => ({
         ...extra,
       },
       location:
-        room.id !== prevRoomId
-          ? { roomId: room.id, roomName: room.name, zone: room.zone, accent: room.accent }
+        loc.roomId !== prevRoomId
+          ? loc
           : s.location,
+    }))
+  },
+
+  openElevatorModal() {
+    set((s) => ({
+      interaction: { ...s.interaction, isElevatorOpen: true },
+    }))
+  },
+
+  closeElevatorModal() {
+    set((s) => ({
+      interaction: { ...s.interaction, isElevatorOpen: false },
+    }))
+  },
+
+  teleportToFloor(floorIndex) {
+    const targetY = floorIndex * 4.5 + 1.1
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        isElevatorOpen: false,
+        pendingTeleport: [-11.2, targetY, 10.5],
+      },
+    }))
+  },
+
+  clearPendingTeleport() {
+    set((s) => ({
+      interaction: { ...s.interaction, pendingTeleport: null },
     }))
   },
 

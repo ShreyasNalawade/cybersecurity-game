@@ -20,7 +20,9 @@ export function PlayerHud() {
           <MapPin className="h-4 w-4 shrink-0" style={{ color: location.accent }} />
           <div className="flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-xs font-bold tracking-wide text-white">{location.roomName}</span>
+              <span className="font-display text-xs font-bold tracking-wide text-white">
+                {location.floorCode} • {location.roomNumber} {location.roomName}
+              </span>
               <span className="font-mono text-[10px] text-emerald-400">{player.statusLabel}</span>
             </div>
             <div className="font-mono text-[10px] text-slate-400">

@@ -1,108 +1,149 @@
 /**
- * BuildingLayout — Spatial definition of the CyberOps HQ 3D building.
- * Defines rooms, bounds (for location HUD detection), and interactable equipment.
+ * BuildingLayout — 5-Story CyberTech Corporate Headquarters.
+ * Floor 0 (y=0.0): Ground Floor (Reception, Security Desk, Lobby, Elevator, Staircase)
+ * Floor 1 (y=4.5): First Floor (IT Office, Employee Workstations, Meeting Room, IT Manager Cabin)
+ * Floor 2 (y=9.0): Second Floor (Data Center, Server Room, Network Equipment Room, Storage Room)
+ * Floor 3 (y=13.5): Third Floor (SOC Operations Room, Monitoring Room, Incident Response Room)
+ * Floor 4 (y=18.0): Fourth Floor (Cybersecurity Laboratory, Training Laboratory, Network Testing Room)
  */
 
+export const FLOOR_HEIGHT = 4.5
+export const BUILDING_BOUNDS = { minX: -16, maxX: 16, minZ: -14, maxZ: 14 }
+export const STAIRWELL_BOUNDS = { minX: 10.5, maxX: 15.5, minZ: 4, maxZ: 13 }
+export const ELEVATOR_POS = [-13.5, 0, 10.5]
+
+export const FLOORS = [
+  { index: 0, code: 'G', name: 'Ground Floor — Reception & Security', y: 0 },
+  { index: 1, code: '1F', name: 'First Floor — IT Operations', y: 4.5 },
+  { index: 2, code: '2F', name: 'Second Floor — Datacenter & Infrastructure', y: 9.0 },
+  { index: 3, code: '3F', name: 'Third Floor — SOC Defense Center', y: 13.5 },
+  { index: 4, code: '4F', name: 'Fourth Floor — Cybersecurity & Training Labs', y: 18.0 },
+]
+
 export const HQ_ROOMS = [
-  {
-    id: 'lobby',
-    name: 'HQ Security Lobby',
-    zone: 'PUBLIC_ACCESS',
-    bounds: { minX: -14, maxX: 14, minZ: 4, maxZ: 14 },
-    accent: '#10b981',
-  },
-  {
-    id: 'ops-bullpen',
-    name: 'Linux Operations Bullpen',
-    zone: 'INTERNAL_OPS',
-    bounds: { minX: -14, maxX: 0, minZ: -12, maxZ: 4 },
-    accent: '#06b6d4',
-  },
-  {
-    id: 'server-room',
-    name: 'Core Datacenter & Server Vault',
-    zone: 'RESTRICTED_INFRA',
-    bounds: { minX: 0, maxX: 14, minZ: -12, maxZ: 4 },
-    accent: '#3b82f6',
-  },
-  {
-    id: 'soc-warroom',
-    name: 'SOC Cyber Defense War Room',
-    zone: 'LEVEL_5_SOC',
-    bounds: { minX: -8, maxX: 8, minZ: -22, maxZ: -12 },
-    accent: '#f43f5e',
-  },
+  // GROUND FLOOR (0)
+  { id: 'gf-lobby', floor: 0, roomNumber: 'G-01', name: 'Main Lobby', zone: 'PUBLIC_ACCESS', accent: '#10b981', bounds: { minX: -10, maxX: 10, minZ: -4, maxZ: 13 } },
+  { id: 'gf-reception', floor: 0, roomNumber: 'G-02', name: 'Reception', zone: 'PUBLIC_ACCESS', accent: '#10b981', bounds: { minX: -15.5, maxX: 0, minZ: -13.5, maxZ: -4 } },
+  { id: 'gf-security', floor: 0, roomNumber: 'G-03', name: 'Security Desk', zone: 'SECURITY_CHECKPOINT', accent: '#f59e0b', bounds: { minX: 0, maxX: 15.5, minZ: -13.5, maxZ: -4 } },
+  { id: 'gf-elevator', floor: 0, roomNumber: 'G-ELV', name: 'Elevator Bay', zone: 'TRANSIT', accent: '#38bdf8', bounds: { minX: -15.5, maxX: -10, minZ: 4, maxZ: 13 } },
+  { id: 'gf-stairs', floor: 0, roomNumber: 'G-STR', name: 'Staircase', zone: 'TRANSIT', accent: '#94a3b8', bounds: { minX: 10, maxX: 15.5, minZ: 4, maxZ: 13 } },
+
+  // FIRST FLOOR (1)
+  { id: 'f1-it-office', floor: 1, roomNumber: '1-01', name: 'IT Office', zone: 'INTERNAL_OPS', accent: '#06b6d4', bounds: { minX: -15.5, maxX: 0, minZ: 2, maxZ: 10 } },
+  { id: 'f1-workstations', floor: 1, roomNumber: '1-02', name: 'Employee Workstations', zone: 'INTERNAL_OPS', accent: '#06b6d4', bounds: { minX: -15.5, maxX: 0, minZ: -13.5, maxZ: -2 } },
+  { id: 'f1-meeting', floor: 1, roomNumber: '1-03', name: 'Meeting Room', zone: 'INTERNAL_OPS', accent: '#38bdf8', bounds: { minX: 0, maxX: 15.5, minZ: -13.5, maxZ: -2 } },
+  { id: 'f1-manager', floor: 1, roomNumber: '1-04', name: 'IT Manager Cabin', zone: 'MANAGEMENT', accent: '#818cf8', bounds: { minX: 0, maxX: 10, minZ: 2, maxZ: 13 } },
+
+  // SECOND FLOOR (2)
+  { id: 'f2-datacenter', floor: 2, roomNumber: '2-01', name: 'Data Center', zone: 'RESTRICTED_INFRA', accent: '#3b82f6', bounds: { minX: -15.5, maxX: 0, minZ: -13.5, maxZ: -2 } },
+  { id: 'f2-server-room', floor: 2, roomNumber: '2-02', name: 'Server Room', zone: 'RESTRICTED_INFRA', accent: '#3b82f6', bounds: { minX: 0, maxX: 15.5, minZ: -13.5, maxZ: -2 } },
+  { id: 'f2-network', floor: 2, roomNumber: '2-03', name: 'Network Equipment Room', zone: 'RESTRICTED_INFRA', accent: '#0ea5e9', bounds: { minX: -15.5, maxX: 0, minZ: 2, maxZ: 10 } },
+  { id: 'f2-storage', floor: 2, roomNumber: '2-04', name: 'Storage Room', zone: 'UTILITY', accent: '#64748b', bounds: { minX: 0, maxX: 10, minZ: 2, maxZ: 13 } },
+
+  // THIRD FLOOR (3)
+  { id: 'f3-soc-ops', floor: 3, roomNumber: '3-01', name: 'SOC Operations Room', zone: 'LEVEL_5_SOC', accent: '#f43f5e', bounds: { minX: -15.5, maxX: 0, minZ: -13.5, maxZ: -2 } },
+  { id: 'f3-monitoring', floor: 3, roomNumber: '3-02', name: 'Monitoring Room', zone: 'LEVEL_5_SOC', accent: '#fb7185', bounds: { minX: 0, maxX: 15.5, minZ: -13.5, maxZ: -2 } },
+  { id: 'f3-incident', floor: 3, roomNumber: '3-03', name: 'Incident Response Room', zone: 'LEVEL_5_SOC', accent: '#e11d48', bounds: { minX: -10, maxX: 10, minZ: 2, maxZ: 13 } },
+
+  // FOURTH FLOOR (4)
+  { id: 'f4-cyber-lab', floor: 4, roomNumber: '4-01', name: 'Cybersecurity Laboratory', zone: 'R_AND_D_LAB', accent: '#a855f7', bounds: { minX: -15.5, maxX: 0, minZ: -13.5, maxZ: -2 } },
+  { id: 'f4-training-lab', floor: 4, roomNumber: '4-02', name: 'Training Laboratory', zone: 'R_AND_D_LAB', accent: '#c084fc', bounds: { minX: 0, maxX: 15.5, minZ: -13.5, maxZ: -2 } },
+  { id: 'f4-net-test', floor: 4, roomNumber: '4-03', name: 'Network Testing Room', zone: 'R_AND_D_LAB', accent: '#8b5cf6', bounds: { minX: -10, maxX: 10, minZ: 2, maxZ: 13 } },
 ]
 
 export const INTERACTABLE_DEVICES = [
   {
-    id: 'desk-initiate-01',
+    id: 'gf-sec-console',
     type: 'workstation',
-    title: 'Ops Workstation Alpha',
-    subtitle: 'Ubuntu 24.04 • General Linux Terminal',
-    roomId: 'ops-bullpen',
-    position: [-7, 0, -2],
-    rotation: [0, Math.PI / 2, 0],
-    targetRoute: 'terminal',
+    title: 'Lobby Security Terminal',
+    subtitle: 'Access Control & Visitor Logs',
+    roomId: 'gf-security',
+    position: [6, 0, -9],
+    rotation: [0, 0, 0],
     levelId: 0,
   },
   {
-    id: 'desk-operator-02',
+    id: 'f1-ws-alpha',
     type: 'workstation',
-    title: 'SysAdmin Console Beta',
-    subtitle: 'Permissions, Users & Pipeline Lab',
-    roomId: 'ops-bullpen',
-    position: [-7, 0, -7],
-    rotation: [0, Math.PI / 2, 0],
-    targetRoute: 'terminal',
+    title: 'IT Operations Workstation',
+    subtitle: 'Ubuntu 24.04 • File & User Ops',
+    roomId: 'f1-workstations',
+    position: [-8, 4.5, -8],
+    rotation: [0, 0, 0],
     levelId: 5,
   },
   {
-    id: 'rack-prod-01',
+    id: 'f2-rack-core',
     type: 'server-rack',
-    title: 'Prod Rack A (lq-server-01)',
-    subtitle: 'Systemd Services, Nginx & APT Node',
-    roomId: 'server-room',
-    position: [6, 0, -3],
-    rotation: [0, -Math.PI / 2, 0],
-    targetRoute: 'terminal',
+    title: 'Core Production Rack',
+    subtitle: 'Systemd, Nginx & Network Node',
+    roomId: 'f2-server-room',
+    position: [7, 9.0, -8],
+    rotation: [0, 0, 0],
     levelId: 12,
   },
   {
-    id: 'rack-net-02',
-    type: 'server-rack',
-    title: 'Core Gateway & UFW Rack',
-    subtitle: 'Interfaces, Sockets & Firewall Hardening',
-    roomId: 'server-room',
-    position: [6, 0, -8],
-    rotation: [0, -Math.PI / 2, 0],
-    targetRoute: 'terminal',
-    levelId: 18,
+    id: 'f3-soc-cmd',
+    type: 'security-terminal',
+    title: 'SOC Operations Console',
+    subtitle: 'Threat Hunting & Containment',
+    roomId: 'f3-soc-ops',
+    position: [-7, 13.5, -8],
+    rotation: [0, 0, 0],
+    levelId: 20,
   },
   {
-    id: 'soc-mainframe-01',
-    type: 'security-terminal',
-    title: 'SOC Incident Command Desk',
-    subtitle: 'Live Threat Hunting & Containment',
-    roomId: 'soc-warroom',
-    position: [0, 0, -18],
+    id: 'f4-lab-node',
+    type: 'workstation',
+    title: 'CyberLab Sandbox Node',
+    subtitle: 'Forensics & Hardening Bench',
+    roomId: 'f4-cyber-lab',
+    position: [-7, 18.0, -8],
     rotation: [0, 0, 0],
-    targetRoute: 'terminal',
-    levelId: 20,
+    levelId: 25,
   },
 ]
 
-export function detectRoomAtPosition(x, z) {
+export function detectFloorIndex(y) {
+  const idx = Math.round((y - 0.5) / FLOOR_HEIGHT)
+  return Math.max(0, Math.min(4, idx))
+}
+
+export function detectLocationAtPosition(x, y, z) {
+  const floorIdx = detectFloorIndex(y)
+  const floorObj = FLOORS[floorIdx]
+
   for (const room of HQ_ROOMS) {
+    if (room.floor !== floorIdx) continue
     const { minX, maxX, minZ, maxZ } = room.bounds
     if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) {
-      return room
+      return {
+        floorIndex: floorIdx,
+        floorCode: floorObj.code,
+        floorName: floorObj.name,
+        roomId: room.id,
+        roomNumber: room.roomNumber,
+        roomName: room.name,
+        zone: room.zone,
+        accent: room.accent,
+      }
     }
   }
+
   return {
-    id: 'corridor',
-    name: 'HQ Corridor',
-    zone: 'INTERNAL_OPS',
+    floorIndex: floorIdx,
+    floorCode: floorObj.code,
+    floorName: floorObj.name,
+    roomId: `f${floorIdx}-hallway`,
+    roomNumber: `${floorObj.code}-HALL`,
+    roomName: `${floorObj.code} Central Hallway`,
+    zone: 'INTERNAL_CORRIDOR',
     accent: '#94a3b8',
   }
+}
+
+// Backwards-compatible helper
+export function detectRoomAtPosition(x, z, y = 0) {
+  const loc = detectLocationAtPosition(x, y, z)
+  return { id: loc.roomId, name: loc.roomName, zone: loc.zone, accent: loc.accent }
 }

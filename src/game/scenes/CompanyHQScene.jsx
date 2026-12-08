@@ -1,17 +1,23 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import { Text } from '@react-three/drei'
 import { PhysicsWorld } from '../physics/PhysicsWorld.jsx'
 import { LightingRig } from '../environment/LightingRig.jsx'
-import { InstancedFloorTiles } from '../environment/InstancedFloorTiles.jsx'
-import { GroundAndWalls } from '../environment/GroundAndWalls.jsx'
+import { BuildingStructure } from '../environment/BuildingStructure.jsx'
 import { PlayerAvatar } from '../character/PlayerAvatar.jsx'
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera.jsx'
 import { InteractableObject } from '../interactions/InteractableObject.jsx'
 import { ServerRack } from '../objects/ServerRack.jsx'
 import { WorkstationDesk } from '../objects/WorkstationDesk.jsx'
-import { SecurityDoor } from '../objects/SecurityDoor.jsx'
-import { HQ_ROOMS, INTERACTABLE_DEVICES } from '../world/BuildingLayout.js'
+import { BuildingDoor } from '../objects/BuildingDoor.jsx'
+import { ElevatorSystem } from '../objects/ElevatorSystem.jsx'
+import {
+  ConferenceTable,
+  LabBench,
+  ReceptionDesk,
+  SocMonitorWall,
+  StorageCrates,
+} from '../objects/RoomProps.jsx'
+import { INTERACTABLE_DEVICES } from '../world/BuildingLayout.js'
 import { AssetRegistry } from '../core/AssetRegistry.js'
 import { disposeObject3D } from '../../utils/disposal.js'
 
@@ -28,38 +34,52 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
   return (
     <>
       <LightingRig />
-      <InstancedFloorTiles />
-
-      {/* Room Floor Labels */}
-      {HQ_ROOMS.map((room) => (
-        <Text
-          key={room.id}
-          position={[
-            (room.bounds.minX + room.bounds.maxX) / 2,
-            0.04,
-            (room.bounds.minZ + room.bounds.maxZ) / 2,
-          ]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={0.55}
-          color={room.accent}
-          fillOpacity={0.35}
-          anchorX="center"
-          anchorY="middle"
-        >
-          {room.name.toUpperCase()}
-        </Text>
-      ))}
 
       <PhysicsWorld>
         <ThirdPersonCamera pollGamepad={pollGamepad} />
-        <GroundAndWalls />
-        <SecurityDoor id="door-soc-warroom" position={[0, 0, -12]} />
+        <BuildingStructure />
+        <ElevatorSystem />
         <PlayerAvatar keysRef={keysRef} pollGamepad={pollGamepad} />
 
+        {/* Floor 0: Ground Floor Furniture */}
+        <ReceptionDesk position={[-7, 0, -8]} />
+        <BuildingDoor id="door-g-rec" label="G-02 Reception" position={[-6, 0, -4]} />
+        <BuildingDoor id="door-g-sec" label="G-03 Security Desk" position={[6, 0, -4]} defaultOpen />
+
+        {/* Floor 1: First Floor Furniture & Doors */}
+        <BuildingDoor id="door-1-ws" label="1-02 Workstations" position={[-7, 4.5, -2]} />
+        <BuildingDoor id="door-1-mtg" label="1-03 Meeting Room" position={[7, 4.5, -2]} />
+        <ConferenceTable position={[7, 4.5, -8]} />
+
+        {/* Floor 2: Second Floor Data Center & Server Equipment */}
+        <BuildingDoor id="door-2-dc" label="2-01 Data Center" position={[-7, 9.0, -2]} />
+        <BuildingDoor id="door-2-srv" label="2-02 Server Room" position={[7, 9.0, -2]} />
+        <group position={[-10, 9.0, -8]}>
+          <ServerRack statusColor="#3b82f6" />
+        </group>
+        <group position={[-7, 9.0, -8]}>
+          <ServerRack statusColor="#10b981" />
+        </group>
+        <group position={[10, 9.0, -8]}>
+          <ServerRack statusColor="#0ea5e9" />
+        </group>
+        <StorageCrates position={[4, 9.0, 7]} />
+
+        {/* Floor 3: Third Floor SOC Operations */}
+        <BuildingDoor id="door-3-soc" label="3-01 SOC Operations" position={[-7, 13.5, -2]} />
+        <BuildingDoor id="door-3-mon" label="3-02 Monitoring" position={[7, 13.5, -2]} />
+        <SocMonitorWall position={[-7, 13.5, -13.2]} />
+
+        {/* Floor 4: Fourth Floor Cybersecurity Labs */}
+        <BuildingDoor id="door-4-lab" label="4-01 Cyber Lab" position={[-7, 18.0, -2]} />
+        <BuildingDoor id="door-4-trn" label="4-02 Training Lab" position={[7, 18.0, -2]} />
+        <LabBench position={[7, 18.0, -8]} />
+
+        {/* Interactive Terminals & Server Racks */}
         {INTERACTABLE_DEVICES.map((device) => (
           <InteractableObject key={device.id} device={device}>
             {device.type === 'server-rack' ? (
-              <ServerRack statusColor={device.levelId >= 18 ? '#3b82f6' : '#10b981'} />
+              <ServerRack statusColor="#10b981" />
             ) : (
               <WorkstationDesk screenColor={device.type === 'security-terminal' ? '#f43f5e' : '#10b981'} />
             )}

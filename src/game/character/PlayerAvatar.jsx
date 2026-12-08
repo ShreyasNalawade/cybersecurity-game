@@ -24,13 +24,24 @@ export function PlayerAvatar({ keysRef, pollGamepad }) {
 
   const phase = useWorld3dStore((s) => s.world.phase)
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
+  const isElevatorOpen = useWorld3dStore((s) => s.interaction.isElevatorOpen)
   const updatePlayerTransform = useWorld3dStore((s) => s.updatePlayerTransform)
 
   useFrame((_, delta) => {
     const body = bodyRef.current
     if (!body) return
 
-    if (phase !== 'playing' || isTerminalOpen) {
+    // Handle Elevator floor teleport
+    const pendingTeleport = useWorld3dStore.getState().interaction.pendingTeleport
+    if (pendingTeleport) {
+      body.setTranslation({ x: pendingTeleport[0], y: pendingTeleport[1], z: pendingTeleport[2] }, true)
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      useWorld3dStore.getState().clearPendingTeleport()
+      updatePlayerTransform(pendingTeleport, yawRef.current, false, false)
+      return
+    }
+
+    if (phase !== 'playing' || isTerminalOpen || isElevatorOpen) {
       body.setLinvel({ x: 0, y: body.linvel().y, z: 0 }, true)
       animStateRef.current = 'idle'
       return
