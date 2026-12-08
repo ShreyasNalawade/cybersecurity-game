@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useGameStore } from './store/gameStore.js'
 import { GameShell } from './components/layout/GameShell.jsx'
+import { GameApplicationShell } from './game/ui/GameApplicationShell.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
 import { WorldMapPage } from './pages/WorldMapPage.jsx'
 import { PlayArenaPage } from './pages/PlayArenaPage.jsx'
@@ -25,16 +26,50 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <GameShell>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/worlds" element={<WorldMapPage />} />
-          <Route path="/play" element={<PlayArenaPage />} />
-          <Route path="/play/:levelId" element={<PlayArenaPage />} />
-          <Route path="/soc" element={<SocConsolePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </GameShell>
+      <Routes>
+        <Route path="/" element={<GameApplicationShell />} />
+        <Route
+          path="/dashboard"
+          element={
+            <GameShell>
+              <DashboardPage />
+            </GameShell>
+          }
+        />
+        <Route
+          path="/worlds"
+          element={
+            <GameShell>
+              <WorldMapPage />
+            </GameShell>
+          }
+        />
+        <Route
+          path="/play"
+          element={
+            <GameShell>
+              <PlayArenaPage />
+            </GameShell>
+          }
+        />
+        <Route
+          path="/play/:levelId"
+          element={
+            <GameShell>
+              <PlayArenaPage />
+            </GameShell>
+          }
+        />
+        <Route
+          path="/soc"
+          element={
+            <GameShell>
+              <SocConsolePage />
+            </GameShell>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
   )
 }

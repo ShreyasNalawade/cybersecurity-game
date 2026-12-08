@@ -1,0 +1,231 @@
+import { create } from 'zustand'
+import { detectRoomAtPosition } from '../game/world/BuildingLayout.js'
+
+const DEFAULT_INVENTORY = [
+  {
+    id: 'keycard-ops',
+    name: 'Operations Keycard (Level 2)',
+    category: 'Access',
+    description: 'Grants physical entry to the Linux Operations Bullpen and Server Vault.',
+    quantity: 1,
+  },
+  {
+    id: 'usb-forensics',
+    name: 'Live Forensics USB',
+    category: 'Tool',
+    description: 'Contains read-only incident response tools (sha256sum, tcpdump, strings).',
+    quantity: 1,
+  },
+  {
+    id: 'console-cable',
+    name: 'USB-to-Serial Console Cable',
+    category: 'Hardware',
+    description: 'Direct out-of-band connection cable for headless server racks.',
+    quantity: 1,
+  },
+]
+
+export const useWorld3dStore = create((set, get) => ({
+  // 1. World state
+  world: {
+    phase: 'menu', // 'menu' | 'loading' | 'playing' | 'paused'
+    loadingProgress: 0,
+    loadingMessage: 'Initializing 3D World...',
+    serverPowerOnline: true,
+    alertState: 'NOMINAL',
+  },
+
+  // 2. Player state
+  player: {
+    position: [0, 1.1, 10],
+    rotationY: Math.PI,
+    isMoving: false,
+    isSprinting: false,
+  },
+
+  // 3. Camera state
+  camera: {
+    mode: 'third-person', // 'third-person' | 'over-shoulder'
+    distance: 7.5,
+    heightOffset: 3.8,
+    yaw: 0,
+    pitch: 0.35,
+  },
+
+  // 4. Current location
+  location: {
+    roomId: 'lobby',
+    roomName: 'HQ Security Lobby',
+    zone: 'PUBLIC_ACCESS',
+    accent: '#10b981',
+  },
+
+  // 5. Interaction state
+  interaction: {
+    nearbyTarget: null, // { id, title, subtitle, type, levelId }
+    activeTerminalDevice: null,
+    isTerminalOpen: false,
+  },
+
+  // 6. Mission state (synced with active Linux Quest level)
+  mission: {
+    activeTitle: 'Explore CyberOps HQ & Connect to Ops Workstation Alpha',
+    showTracker: true,
+  },
+
+  // 7. Inventory
+  inventory: {
+    items: DEFAULT_INVENTORY,
+    selectedItemId: 'keycard-ops',
+    isOpen: false,
+  },
+
+  // 8. Game settings
+  settings: {
+    graphicsQuality: 'medium', // 'low' | 'medium' | 'high'
+    shadows: true,
+    fov: 55,
+    cameraSensitivity: 1.0,
+    masterVolume: 0.4,
+    muted: false,
+    showMinimap: true,
+    isOpen: false,
+  },
+
+  // Actions
+  startNewSession() {
+    set((s) => ({
+      world: {
+        ...s.world,
+        phase: 'loading',
+        loadingProgress: 10,
+        loadingMessage: 'Loading CyberOps HQ Geometry & Physics...',
+      },
+    }))
+  },
+
+  setLoadingProgress(progress, message) {
+    set((s) => ({
+      world: {
+        ...s.world,
+        loadingProgress: progress,
+        loadingMessage: message || s.world.loadingMessage,
+        phase: progress >= 100 ? 'playing' : s.world.phase,
+      },
+    }))
+  },
+
+  setGamePhase(phase) {
+    set((s) => ({
+      world: { ...s.world, phase },
+    }))
+  },
+
+  togglePause() {
+    const { world, interaction, inventory, settings } = get()
+    if (interaction.isTerminalOpen) {
+      set((s) => ({ interaction: { ...s.interaction, isTerminalOpen: false, activeTerminalDevice: null } }))
+      return
+    }
+    if (inventory.isOpen) {
+      set((s) => ({ inventory: { ...s.inventory, isOpen: false } }))
+      return
+    }
+    if (settings.isOpen) {
+      set((s) => ({ settings: { ...s.settings, isOpen: false } }))
+      return
+    }
+    if (world.phase === 'playing') {
+      set((s) => ({ world: { ...s.world, phase: 'paused' } }))
+    } else if (world.phase === 'paused') {
+      set((s) => ({ world: { ...s.world, phase: 'playing' } }))
+    }
+  },
+
+  updatePlayerTransform(position, rotationY, isMoving, isSprinting = false) {
+    const room = detectRoomAtPosition(position[0], position[2])
+    const prevRoomId = get().location.roomId
+    set((s) => ({
+      player: { position, rotationY, isMoving, isSprinting },
+      location:
+        room.id !== prevRoomId
+          ? { roomId: room.id, roomName: room.name, zone: room.zone, accent: room.accent }
+          : s.location,
+    }))
+  },
+
+  setNearbyTarget(target) {
+    const prev = get().interaction.nearbyTarget
+    if (prev?.id === target?.id) return
+    set((s) => ({
+      interaction: { ...s.interaction, nearbyTarget: target },
+    }))
+  },
+
+  openTerminalInteraction(device = null) {
+    const target = device || get().interaction.nearbyTarget
+    if (!target) return
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        activeTerminalDevice: target,
+        isTerminalOpen: true,
+      },
+    }))
+  },
+
+  closeTerminalInteraction() {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        activeTerminalDevice: null,
+        isTerminalOpen: false,
+      },
+    }))
+  },
+
+  toggleInventory(force) {
+    set((s) => ({
+      inventory: {
+        ...s.inventory,
+        isOpen: typeof force === 'boolean' ? force : !s.inventory.isOpen,
+      },
+    }))
+  },
+
+  selectInventoryItem(itemId) {
+    set((s) => ({
+      inventory: { ...s.inventory, selectedItemId: itemId },
+    }))
+  },
+
+  toggleSettings(force) {
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        isOpen: typeof force === 'boolean' ? force : !s.settings.isOpen,
+      },
+    }))
+  },
+
+  updateSettings(partial) {
+    set((s) => ({
+      settings: { ...s.settings, ...partial },
+    }))
+  },
+
+  updateCamera(partial) {
+    set((s) => ({
+      camera: { ...s.camera, ...partial },
+    }))
+  },
+
+  addInventoryItem(item) {
+    set((s) => {
+      if (s.inventory.items.some((i) => i.id === item.id)) return s
+      return {
+        inventory: { ...s.inventory, items: [...s.inventory.items, item] },
+      }
+    })
+  },
+}))

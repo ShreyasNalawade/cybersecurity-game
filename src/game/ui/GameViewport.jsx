@@ -1,0 +1,66 @@
+import { Suspense, lazy, useCallback } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { useWorld3dStore } from '../../store/world3dStore.js'
+import { getQualityConfig } from '../systems/QualitySystem.js'
+import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
+import { AudioController } from '../audio/AudioController.js'
+import { PlayerHud } from './PlayerHud.jsx'
+import { MissionTrackerHud } from './MissionTrackerHud.jsx'
+import { InteractionPromptHud } from './InteractionPromptHud.jsx'
+import { PauseMenu } from './PauseMenu.jsx'
+import { InventoryModal } from './InventoryModal.jsx'
+import { TerminalOverlayModal } from './TerminalOverlayModal.jsx'
+
+const CompanyHQScene = lazy(() =>
+  import('../scenes/CompanyHQScene.jsx').then((m) => ({ default: m.CompanyHQScene }))
+)
+
+export function GameViewport() {
+  const phase = useWorld3dStore((s) => s.world.phase)
+  const settings = useWorld3dStore((s) => s.settings)
+  const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
+  const openTerminalInteraction = useWorld3dStore((s) => s.openTerminalInteraction)
+  const toggleInventory = useWorld3dStore((s) => s.toggleInventory)
+  const togglePause = useWorld3dStore((s) => s.togglePause)
+
+  const qualityCfg = getQualityConfig(settings.graphicsQuality, settings.shadows)
+
+  const handleInteract = useCallback(() => {
+    const nearby = useWorld3dStore.getState().interaction.nearbyTarget
+    if (nearby) {
+      AudioController.playCue(780, 0.08, settings.masterVolume, settings.muted)
+      openTerminalInteraction(nearby)
+    }
+  }, [openTerminalInteraction, settings.masterVolume, settings.muted])
+
+  const keysRef = useKeyboardControls({
+    enabled: phase === 'playing' && !isTerminalOpen && !settings.isOpen,
+    onInteract: handleInteract,
+    onToggleInventory: () => toggleInventory(),
+    onEscape: togglePause,
+  })
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-[#050811] select-none">
+      {/* Fullscreen 3D Canvas */}
+      <Canvas
+        shadows={qualityCfg.shadows}
+        dpr={qualityCfg.dpr}
+        camera={{ fov: settings.fov, near: 0.1, far: 140, position: [0, 5, 16] }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+      >
+        <Suspense fallback={null}>
+          <CompanyHQScene keysRef={keysRef} />
+        </Suspense>
+      </Canvas>
+
+      {/* Subtle Game HUD Overlays */}
+      <PlayerHud />
+      <MissionTrackerHud />
+      <InteractionPromptHud />
+      <PauseMenu />
+      <InventoryModal />
+      <TerminalOverlayModal />
+    </div>
+  )
+}

@@ -16,7 +16,8 @@ export function GameShell({ children }) {
     threat === 'CRITICAL' ? 'rose' : threat === 'ELEVATED' ? 'amber' : threat === 'GUARDED' ? 'cyan' : 'emerald'
 
   const navItems = [
-    { to: '/', label: 'Mission Control', icon: LayoutDashboard },
+    { to: '/', label: '3D HQ', icon: Terminal },
+    { to: '/dashboard', label: 'Mission Control', icon: LayoutDashboard },
     { to: '/worlds', label: 'World Map', icon: Map },
     { to: `/play/${activeLevelId}`, label: 'Terminal Arena', icon: Terminal },
     { to: '/soc', label: 'SOC Console', icon: ShieldAlert },
