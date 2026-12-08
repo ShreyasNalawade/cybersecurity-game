@@ -60,9 +60,9 @@ export class ShellEngine {
         this.env[k] = v
       },
       hasCommand: (name) => Boolean(this.commands[name]),
-      runAsRoot: async (args) => {
+      runAsRoot: async (args, stdin = '') => {
         const rootUser = this.users.getUser('root')
-        return this._executeSimple({ args, redirects: [] }, '', rootUser)
+        return this._executeSimple({ args, redirects: [] }, stdin, rootUser)
       },
     }
   }

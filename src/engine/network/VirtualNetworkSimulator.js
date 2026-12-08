@@ -81,6 +81,58 @@ export class VirtualNetworkSimulator {
     return iface
   }
 
+  setInterfaceIp(name, cidr) {
+    const iface = this.interfaces.find((i) => i.name === name)
+    if (!iface) throw new NetworkError(`Cannot find device "${name}"`)
+    iface.ipv4 = cidr
+    return iface
+  }
+
+  setDefaultGateway(gatewayIp, dev = 'eth0') {
+    const existing = this.routes.find((r) => r.destination === 'default')
+    if (existing) {
+      existing.gateway = gatewayIp
+      existing.dev = dev
+    } else {
+      this.routes.unshift({ destination: 'default', gateway: gatewayIp, dev, proto: 'static' })
+    }
+    return this.routes
+  }
+
+  removeDefaultGateway() {
+    this.routes = this.routes.filter((r) => r.destination !== 'default')
+  }
+
+  traceroute(host) {
+    const eth0 = this.interfaces.find((i) => i.name === 'eth0')
+    const ip = this.resolveHost(host)
+    if (!ip) {
+      throw new NetworkError(`traceroute: ${host}: Temporary failure in name resolution`)
+    }
+    if (eth0?.state !== 'UP') {
+      throw new NetworkError(`traceroute: connect: Network is unreachable`)
+    }
+    const defaultRoute = this.routes.find((r) => r.destination === 'default')
+    const lines = [`traceroute to ${host} (${ip}), 30 hops max, 60 byte packets`]
+    if (ip.startsWith('10.10.20.')) {
+      lines.push(` 1  ${host} (${ip})  0.421 ms  0.398 ms  0.410 ms`)
+      return { reachable: true, lines }
+    }
+    if (!defaultRoute) {
+      lines.push(` 1  * * * (No default gateway route)`)
+      return { reachable: false, lines }
+    }
+    const gwTarget = this.remoteHosts[defaultRoute.gateway]
+    if (!gwTarget || !gwTarget.reachable) {
+      lines.push(` 1  * * * (Gateway ${defaultRoute.gateway} unreachable)`)
+      return { reachable: false, lines }
+    }
+    lines.push(` 1  gateway (${defaultRoute.gateway})  0.512 ms  0.489 ms  0.501 ms`)
+    lines.push(` 2  fw-edge-01 (192.168.100.1)  1.420 ms  1.380 ms  1.410 ms`)
+    lines.push(` 3  ${host} (${ip})  12.410 ms  12.190 ms  12.305 ms`)
+    return { reachable: true, lines }
+  }
+
   getRoutes() {
     return this.routes
   }

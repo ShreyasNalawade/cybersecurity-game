@@ -87,6 +87,17 @@ export const useWorld3dStore = create((set, get) => ({
       'f2-rack-core': true,
       'f2-net-switch': true,
     },
+    portConnections: {
+      'GW-WAN': true,
+      'SW-P1': true,
+      'SW-P2': true,
+      'SW-P3': true,
+      'SW-P4': true,
+      'SW-P5': true,
+      'SW-P6': true,
+    },
+    heldCable: null, // { id, type: 'Cat6A RJ45', pinout: 'T568B' } | null
+    pickedUpCableProp: false,
   },
 
   // 6. Mission state (synced with active Linux Quest level)
@@ -321,6 +332,43 @@ export const useWorld3dStore = create((set, get) => ({
           [deviceId]: connected,
         },
       },
+    }))
+  },
+
+  setPortConnection(portId, connected) {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        portConnections: {
+          ...s.interaction.portConnections,
+          [portId]: connected,
+        },
+      },
+    }))
+  },
+
+  pickupNetworkCable() {
+    set((s) => ({
+      interaction: {
+        ...s.interaction,
+        heldCable: { id: 'cat6-patch-01', type: 'Cat6A RJ45', pinout: 'T568B (EIA/TIA)' },
+        pickedUpCableProp: true,
+      },
+      inventory: s.inventory.items.some((i) => i.id === 'cat6-patch')
+        ? s.inventory
+        : {
+            ...s.inventory,
+            items: [
+              ...s.inventory.items,
+              {
+                id: 'cat6-patch',
+                name: 'Cat6A Ethernet Patch Cable',
+                category: 'Network',
+                description: 'RJ45 T568B shielded copper patch cable (10 Gbps rated).',
+                quantity: 1,
+              },
+            ],
+          },
     }))
   },
 

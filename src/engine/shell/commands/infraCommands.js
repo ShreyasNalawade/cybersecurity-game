@@ -134,6 +134,11 @@ export function createInfraCommands() {
     ip(args, ctx) {
       const sub = args[0] || 'addr'
       if (sub === 'a' || sub === 'addr' || sub === 'address') {
+        if (args[1] === 'add' && args[2] && args[3] === 'dev' && args[4]) {
+          if (ctx.user.uid !== 0) return { stderr: 'RTNETLINK answers: Operation not permitted\n', exitCode: 2 }
+          ctx.network.setInterfaceIp(args[4], args[2])
+          return { stdout: '', exitCode: 0 }
+        }
         const lines = ctx.network.getInterfaces().map(
           (i, idx) =>
             `${idx + 1}: ${i.name}: <${i.state}> mtu ${i.mtu} state ${i.state}\n    link/ether ${i.mac}\n    inet ${i.ipv4} scope global ${i.name}`
@@ -141,6 +146,11 @@ export function createInfraCommands() {
         return { stdout: lines.join('\n') + '\n', exitCode: 0 }
       }
       if (sub === 'r' || sub === 'route') {
+        if (args[1] === 'add' && args[2] === 'default' && args[3] === 'via' && args[4]) {
+          if (ctx.user.uid !== 0) return { stderr: 'RTNETLINK answers: Operation not permitted\n', exitCode: 2 }
+          ctx.network.setDefaultGateway(args[4], args[6] || 'eth0')
+          return { stdout: '', exitCode: 0 }
+        }
         const lines = ctx.network.getRoutes().map((r) =>
           r.gateway ? `${r.destination} via ${r.gateway} dev ${r.dev} proto ${r.proto}` : `${r.destination} dev ${r.dev} proto ${r.proto} src ${r.src}`
         )
@@ -152,6 +162,13 @@ export function createInfraCommands() {
         return { stdout: '', exitCode: 0 }
       }
       return { stderr: `Object "${sub}" is unknown.\n`, exitCode: 1 }
+    },
+
+    traceroute(args, ctx) {
+      const host = args.find((a) => !a.startsWith('-'))
+      if (!host) return { stderr: 'Usage: traceroute <host>\n', exitCode: 1 }
+      const res = ctx.network.traceroute(host)
+      return { stdout: res.lines.join('\n') + '\n', exitCode: res.reachable ? 0 : 1 }
     },
 
     ss(args, ctx) {

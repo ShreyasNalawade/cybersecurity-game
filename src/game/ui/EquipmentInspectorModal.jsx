@@ -4,6 +4,7 @@ import { useWorld3dStore } from '../../store/world3dStore.js'
 import { useGameStore } from '../../store/gameStore.js'
 import { Badge, Button } from '../../components/ui/Primitives.jsx'
 import { ServerDashboardView } from './ServerDashboardView.jsx'
+import { NetworkTopologyView } from './NetworkTopologyView.jsx'
 
 export function EquipmentInspectorModal() {
   const [tab, setTab] = useState('dashboard')
@@ -29,8 +30,10 @@ export function EquipmentInspectorModal() {
   useEffect(() => {
     if (isOpen && machineId) {
       selectMachine(machineId)
+      if (device?.type === 'network-equipment') setTab('topology')
+      else setTab('dashboard')
     }
-  }, [isOpen, machineId, selectMachine])
+  }, [isOpen, machineId, device?.type, selectMachine])
 
   if (!isOpen || !device) return null
 
@@ -109,9 +112,12 @@ export function EquipmentInspectorModal() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b border-slate-800 pb-2">
+        <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
           <Button size="sm" variant={tab === 'dashboard' ? 'primary' : 'secondary'} onClick={() => setTab('dashboard')}>
             Server Dashboard ({machineId})
+          </Button>
+          <Button size="sm" variant={tab === 'topology' ? 'primary' : 'secondary'} onClick={() => setTab('topology')}>
+            Network Topology &amp; Cables
           </Button>
           <Button size="sm" variant={tab === 'hardware' ? 'primary' : 'secondary'} onClick={() => setTab('hardware')}>
             Physical Hardware &amp; Drives
@@ -120,6 +126,8 @@ export function EquipmentInspectorModal() {
 
         {tab === 'dashboard' ? (
           <ServerDashboardView machineId={machineId} />
+        ) : tab === 'topology' ? (
+          <NetworkTopologyView />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 font-mono text-xs">
             <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2">

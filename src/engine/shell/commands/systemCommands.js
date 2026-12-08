@@ -56,7 +56,7 @@ export function createSystemCommands() {
       return { stdout: '', exitCode: 0 }
     },
 
-    async sudo(args, ctx) {
+    async sudo(args, ctx, stdin) {
       if (args.length === 0) {
         return { stderr: 'usage: sudo <command> [args...]\n', exitCode: 1 }
       }
@@ -87,7 +87,7 @@ export function createSystemCommands() {
         unit: 'sudo',
         level: 'info',
       })
-      return ctx.runAsRoot(args)
+      return ctx.runAsRoot(args, stdin)
     },
 
     chmod(args, ctx) {

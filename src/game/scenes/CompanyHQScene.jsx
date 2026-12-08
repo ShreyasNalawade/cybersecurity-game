@@ -8,6 +8,7 @@ import { ThirdPersonCamera } from '../camera/ThirdPersonCamera.jsx'
 import { InteractableObject } from '../interactions/InteractableObject.jsx'
 import { ServerRack } from '../objects/ServerRack.jsx'
 import { NetworkEquipmentRack } from '../objects/NetworkEquipmentRack.jsx'
+import { NetworkCableProp } from '../objects/NetworkCableProp.jsx'
 import { WorkstationDesk } from '../objects/WorkstationDesk.jsx'
 import { BuildingDoor } from '../objects/BuildingDoor.jsx'
 import { ElevatorSystem } from '../objects/ElevatorSystem.jsx'
@@ -27,7 +28,7 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
   const { scene } = useThree()
   const rackDoorsOpen = useWorld3dStore((s) => s.interaction.rackDoorsOpen)
   const equipmentPower = useWorld3dStore((s) => s.interaction.equipmentPower)
-  const cableConnected = useWorld3dStore((s) => s.interaction.cableConnected)
+  const portConnections = useWorld3dStore((s) => s.interaction.portConnections)
   const activeTerminalId = useWorld3dStore((s) => s.interaction.activeTerminalDevice?.id)
   const openEquipmentInspector = useWorld3dStore((s) => s.openEquipmentInspector)
 
@@ -82,6 +83,9 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
         <BuildingDoor id="door-4-trn" label="4-02 Training Lab" position={[7, 18.0, -2]} />
         <LabBench position={[7, 18.0, -8]} />
 
+        {/* Physical Pickable Cat6A Cable in 2F Network Equipment Room */}
+        <NetworkCableProp position={[-4.5, 9.0, 6]} />
+
         {/* Interactive Workstations, Server Racks & Network Equipment */}
         {INTERACTABLE_DEVICES.map((device) => {
           const isHardware = device.type === 'server-rack' || device.type === 'network-equipment'
@@ -106,7 +110,7 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
                 <NetworkEquipmentRack
                   label="NET-2B"
                   powered={equipmentPower[device.id] ?? true}
-                  cableConnected={cableConnected[device.id] ?? true}
+                  portConnections={portConnections}
                 />
               ) : (
                 <WorkstationDesk
