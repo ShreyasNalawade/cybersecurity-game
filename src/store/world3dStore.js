@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { detectLocationAtPosition } from '../game/world/BuildingLayout.js'
+import { getStoryMissionById } from '../game/missions/StoryMissions.js'
 
 const DEFAULT_INVENTORY = [
   {
@@ -100,10 +101,19 @@ export const useWorld3dStore = create((set, get) => ({
     pickedUpCableProp: false,
   },
 
-  // 6. Mission state (synced with active Linux Quest level)
+  // 6. Mission state (synced with StoryMissions & Linux Quest levels)
   mission: {
-    activeTitle: 'Explore CyberOps HQ & Connect to Ops Workstation Alpha',
+    activeTitle: 'Talk to Samira Patel (Helpdesk) in the Lobby',
     showTracker: true,
+    activeStoryMissionId: null,
+    completedStoryMissionIds: [],
+    timeRemainingSec: null,
+  },
+
+  // 6b. NPC Dialogue state
+  npcDialogue: {
+    isOpen: false,
+    activeNpc: null,
   },
 
   // 7. Inventory
@@ -155,7 +165,11 @@ export const useWorld3dStore = create((set, get) => ({
   },
 
   togglePause() {
-    const { world, interaction, inventory, settings } = get()
+    const { world, interaction, inventory, settings, npcDialogue } = get()
+    if (npcDialogue.isOpen) {
+      set({ npcDialogue: { isOpen: false, activeNpc: null } })
+      return
+    }
     if (interaction.isElevatorOpen) {
       set((s) => ({ interaction: { ...s.interaction, isElevatorOpen: false } }))
       return
@@ -405,6 +419,64 @@ export const useWorld3dStore = create((set, get) => ({
   updateCamera(partial) {
     set((s) => ({
       camera: { ...s.camera, ...partial },
+    }))
+  },
+
+  openNpcDialogue(npc) {
+    set({ npcDialogue: { isOpen: true, activeNpc: npc } })
+  },
+
+  closeNpcDialogue() {
+    set({ npcDialogue: { isOpen: false, activeNpc: null } })
+  },
+
+  acceptStoryMission(missionId, cluster) {
+    const mission = getStoryMissionById(missionId)
+    if (!mission) return
+    if (typeof mission.setup === 'function' && cluster) {
+      mission.setup(cluster, { getState: get })
+    }
+    set((s) => ({
+      mission: {
+        ...s.mission,
+        activeStoryMissionId: mission.id,
+        activeTitle: mission.title,
+        timeRemainingSec: mission.timeLimitSec || null,
+      },
+      world: {
+        ...s.world,
+        alertState: mission.triggersAlert ? 'CRITICAL' : s.world.alertState,
+      },
+    }))
+  },
+
+  completeStoryMission(missionId) {
+    set((s) => {
+      const completed = new Set(s.mission.completedStoryMissionIds)
+      completed.add(missionId)
+      return {
+        mission: {
+          ...s.mission,
+          activeStoryMissionId: s.mission.activeStoryMissionId === missionId ? null : s.mission.activeStoryMissionId,
+          completedStoryMissionIds: Array.from(completed),
+          timeRemainingSec: null,
+        },
+        world: {
+          ...s.world,
+          alertState: 'NOMINAL',
+        },
+      }
+    })
+  },
+
+  tickMissionTimer(deltaSec) {
+    const rem = get().mission.timeRemainingSec
+    if (rem === null || rem === undefined || rem <= 0) return
+    set((s) => ({
+      mission: {
+        ...s.mission,
+        timeRemainingSec: Math.max(0, rem - deltaSec),
+      },
     }))
   },
 

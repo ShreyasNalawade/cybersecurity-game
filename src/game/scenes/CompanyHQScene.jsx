@@ -10,6 +10,9 @@ import { ServerRack } from '../objects/ServerRack.jsx'
 import { NetworkEquipmentRack } from '../objects/NetworkEquipmentRack.jsx'
 import { NetworkCableProp } from '../objects/NetworkCableProp.jsx'
 import { WorkstationDesk } from '../objects/WorkstationDesk.jsx'
+import { WaypointMarker } from '../objects/WaypointMarker.jsx'
+import { NpcAgent } from '../npc/NpcAgent.jsx'
+import { HQ_NPCS } from '../npc/NpcRegistry.js'
 import { BuildingDoor } from '../objects/BuildingDoor.jsx'
 import { ElevatorSystem } from '../objects/ElevatorSystem.jsx'
 import {
@@ -29,6 +32,7 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
   const rackDoorsOpen = useWorld3dStore((s) => s.interaction.rackDoorsOpen)
   const equipmentPower = useWorld3dStore((s) => s.interaction.equipmentPower)
   const portConnections = useWorld3dStore((s) => s.interaction.portConnections)
+  const alertState = useWorld3dStore((s) => s.world.alertState)
   const activeTerminalId = useWorld3dStore((s) => s.interaction.activeTerminalDevice?.id)
   const openEquipmentInspector = useWorld3dStore((s) => s.openEquipmentInspector)
 
@@ -86,6 +90,14 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
         {/* Physical Pickable Cat6A Cable in 2F Network Equipment Room */}
         <NetworkCableProp position={[-4.5, 9.0, 6]} />
 
+        {/* In-World Mission Waypoint Beacon */}
+        <WaypointMarker />
+
+        {/* 9 HQ NPCs */}
+        {HQ_NPCS.map((npc) => (
+          <NpcAgent key={npc.id} npc={npc} />
+        ))}
+
         {/* Interactive Workstations, Server Racks & Network Equipment */}
         {INTERACTABLE_DEVICES.map((device) => {
           const isHardware = device.type === 'server-rack' || device.type === 'network-equipment'
@@ -101,8 +113,8 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
             >
               {device.type === 'server-rack' ? (
                 <ServerRack
-                  rackId="RACK-2A"
-                  statusColor="#10b981"
+                  rackId={device.machineId?.toUpperCase() || 'RACK-2A'}
+                  statusColor={alertState === 'CRITICAL' && device.machineId === 'server-01' ? '#f43f5e' : '#10b981'}
                   powered={equipmentPower[device.id] ?? true}
                   doorOpen={Boolean(rackDoorsOpen[device.id])}
                 />
