@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { detectLocationAtPosition } from '../game/world/BuildingLayout.js'
 import { getStoryMissionById } from '../game/missions/StoryMissions.js'
+import { triggerIncidentInCluster } from '../engine/soc/RedTeamLabEngine.js'
 
 const DEFAULT_INVENTORY = [
   {
@@ -116,6 +117,26 @@ export const useWorld3dStore = create((set, get) => ({
     activeNpc: null,
   },
 
+  // 6c. Blue Team SOC & Red Team Lab state
+  cyberOps: {
+    isSocOpen: false,
+    isRedLabOpen: false,
+    activeIncidents: ['INC-01'],
+    resolvedIncidents: [],
+    eventTimeline: [
+      {
+        id: 'EVT-INIT-1',
+        timestamp: '08:05:00',
+        source: 'SIEM',
+        incidentId: 'INC-01',
+        machineId: 'server-01',
+        severity: 'HIGH',
+        mitreId: 'T1110',
+        message: '[SIEM] Baseline SSH brute-force sensor armed on SERVER-01',
+      },
+    ],
+  },
+
   // 7. Inventory
   inventory: {
     items: DEFAULT_INVENTORY,
@@ -165,7 +186,15 @@ export const useWorld3dStore = create((set, get) => ({
   },
 
   togglePause() {
-    const { world, interaction, inventory, settings, npcDialogue } = get()
+    const { world, interaction, inventory, settings, npcDialogue, cyberOps } = get()
+    if (cyberOps.isSocOpen) {
+      set((s) => ({ cyberOps: { ...s.cyberOps, isSocOpen: false } }))
+      return
+    }
+    if (cyberOps.isRedLabOpen) {
+      set((s) => ({ cyberOps: { ...s.cyberOps, isRedLabOpen: false } }))
+      return
+    }
     if (npcDialogue.isOpen) {
       set({ npcDialogue: { isOpen: false, activeNpc: null } })
       return
@@ -478,6 +507,67 @@ export const useWorld3dStore = create((set, get) => ({
         timeRemainingSec: Math.max(0, rem - deltaSec),
       },
     }))
+  },
+
+  openSocOperations() {
+    set((s) => ({ cyberOps: { ...s.cyberOps, isSocOpen: true } }))
+  },
+
+  closeSocOperations() {
+    set((s) => ({ cyberOps: { ...s.cyberOps, isSocOpen: false } }))
+  },
+
+  openRedTeamLab() {
+    set((s) => ({ cyberOps: { ...s.cyberOps, isRedLabOpen: true } }))
+  },
+
+  closeRedTeamLab() {
+    set((s) => ({ cyberOps: { ...s.cyberOps, isRedLabOpen: false } }))
+  },
+
+  triggerCyberIncident(incidentId, cluster, source = 'RED_TEAM') {
+    const evt = triggerIncidentInCluster(incidentId, cluster, source)
+    if (!evt) return null
+    set((s) => {
+      const active = new Set(s.cyberOps.activeIncidents)
+      active.add(incidentId)
+      const resolved = s.cyberOps.resolvedIncidents.filter((id) => id !== incidentId)
+      return {
+        cyberOps: {
+          ...s.cyberOps,
+          activeIncidents: Array.from(active),
+          resolvedIncidents: resolved,
+          eventTimeline: [evt, ...s.cyberOps.eventTimeline].slice(0, 50),
+        },
+        world: { ...s.world, alertState: 'CRITICAL' },
+      }
+    })
+    return evt
+  },
+
+  markCyberIncidentResolved(incidentId) {
+    set((s) => {
+      const resolved = new Set(s.cyberOps.resolvedIncidents)
+      resolved.add(incidentId)
+      const active = s.cyberOps.activeIncidents.filter((id) => id !== incidentId)
+      const evt = {
+        id: `EVT-RES-${Date.now()}`,
+        timestamp: new Date().toTimeString().slice(0, 8),
+        source: 'BLUE_TEAM',
+        incidentId,
+        severity: 'INFO',
+        message: `[BLUE_TEAM] Incident ${incidentId} verified contained and resolved.`,
+      }
+      return {
+        cyberOps: {
+          ...s.cyberOps,
+          activeIncidents: active,
+          resolvedIncidents: Array.from(resolved),
+          eventTimeline: [evt, ...s.cyberOps.eventTimeline].slice(0, 50),
+        },
+        world: { ...s.world, alertState: active.length > 0 ? 'CRITICAL' : 'NOMINAL' },
+      }
+    })
   },
 
   addInventoryItem(item) {

@@ -13,6 +13,8 @@ import { TerminalOverlayModal } from './TerminalOverlayModal.jsx'
 import { ElevatorModal } from './ElevatorModal.jsx'
 import { EquipmentInspectorModal } from './EquipmentInspectorModal.jsx'
 import { NpcDialogueModal } from './NpcDialogueModal.jsx'
+import { SocOperationsModal } from './SocOperationsModal.jsx'
+import { RedTeamLabModal } from './RedTeamLabModal.jsx'
 
 const CompanyHQScene = lazy(() =>
   import('../scenes/CompanyHQScene.jsx').then((m) => ({ default: m.CompanyHQScene }))
@@ -24,6 +26,8 @@ export function GameViewport() {
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
   const isEquipmentOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
   const isDialogueOpen = useWorld3dStore((s) => s.npcDialogue.isOpen)
+  const isSocOpen = useWorld3dStore((s) => s.cyberOps.isSocOpen)
+  const isRedLabOpen = useWorld3dStore((s) => s.cyberOps.isRedLabOpen)
   const openTerminalInteraction = useWorld3dStore((s) => s.openTerminalInteraction)
   const toggleInventory = useWorld3dStore((s) => s.toggleInventory)
   const togglePause = useWorld3dStore((s) => s.togglePause)
@@ -43,7 +47,7 @@ export function GameViewport() {
   }, [openTerminalInteraction, settings.masterVolume, settings.muted])
 
   const { keysRef, pollGamepad } = useKeyboardControls({
-    enabled: phase === 'playing' && !isTerminalOpen && !isEquipmentOpen && !isDialogueOpen && !settings.isOpen,
+    enabled: phase === 'playing' && !isTerminalOpen && !isEquipmentOpen && !isDialogueOpen && !isSocOpen && !isRedLabOpen && !settings.isOpen,
     onInteract: handleInteract,
     onToggleInventory: () => toggleInventory(),
     onEscape: togglePause,
@@ -73,6 +77,8 @@ export function GameViewport() {
       <ElevatorModal />
       <EquipmentInspectorModal />
       <NpcDialogueModal />
+      <SocOperationsModal />
+      <RedTeamLabModal />
     </div>
   )
 }

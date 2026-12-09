@@ -35,6 +35,8 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
   const alertState = useWorld3dStore((s) => s.world.alertState)
   const activeTerminalId = useWorld3dStore((s) => s.interaction.activeTerminalDevice?.id)
   const openEquipmentInspector = useWorld3dStore((s) => s.openEquipmentInspector)
+  const openSocOperations = useWorld3dStore((s) => s.openSocOperations)
+  const openRedTeamLab = useWorld3dStore((s) => s.openRedTeamLab)
 
   useEffect(() => {
     return () => {
@@ -98,18 +100,34 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
           <NpcAgent key={npc.id} npc={npc} />
         ))}
 
-        {/* Interactive Workstations, Server Racks & Network Equipment */}
+        {/* Interactive Workstations, Server Racks, SOC & Red Team Lab */}
         {INTERACTABLE_DEVICES.map((device) => {
           const isHardware = device.type === 'server-rack' || device.type === 'network-equipment'
+          const isSoc = device.type === 'security-terminal'
+          const isRed = device.type === 'red-team-console'
+          const handleAction = isHardware
+            ? () => openEquipmentInspector(device)
+            : isSoc
+              ? () => openSocOperations()
+              : isRed
+                ? () => openRedTeamLab()
+                : undefined
+
           return (
             <InteractableObject
               key={device.id}
               device={device}
               interactionName={
-                isHardware ? `Inspect ${device.title}` : 'Use workstation'
+                isHardware
+                  ? `Inspect ${device.title}`
+                  : isSoc
+                    ? 'Open 3F SOC SIEM Console'
+                    : isRed
+                      ? 'Open 4F Red Team Training Lab'
+                      : 'Use workstation'
               }
               interactionType={device.type}
-              onInteract={isHardware ? () => openEquipmentInspector(device) : undefined}
+              onInteract={handleAction}
             >
               {device.type === 'server-rack' ? (
                 <ServerRack
@@ -126,7 +144,7 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
                 />
               ) : (
                 <WorkstationDesk
-                  screenColor={device.type === 'security-terminal' ? '#f43f5e' : '#10b981'}
+                  screenColor={isSoc ? '#f43f5e' : isRed ? '#a855f7' : '#10b981'}
                   isActive={activeTerminalId === device.id}
                 />
               )}

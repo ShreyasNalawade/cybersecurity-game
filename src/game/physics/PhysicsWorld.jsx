@@ -6,9 +6,11 @@ export function PhysicsWorld({ children }) {
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
   const isElevatorOpen = useWorld3dStore((s) => s.interaction.isElevatorOpen)
   const isEquipmentOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
+  const isSocOpen = useWorld3dStore((s) => s.cyberOps.isSocOpen)
+  const isRedLabOpen = useWorld3dStore((s) => s.cyberOps.isRedLabOpen)
 
   return (
-    <Physics gravity={[0, -18, 0]} paused={phase !== 'playing' || isTerminalOpen || isElevatorOpen || isEquipmentOpen}>
+    <Physics gravity={[0, -18, 0]} paused={phase !== 'playing' || isTerminalOpen || isElevatorOpen || isEquipmentOpen || isSocOpen || isRedLabOpen}>
       {children}
     </Physics>
   )

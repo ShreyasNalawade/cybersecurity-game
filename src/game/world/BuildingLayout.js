@@ -151,6 +151,17 @@ export const INTERACTABLE_DEVICES = [
     rotation: [0, 0, 0],
     levelId: 25,
   },
+  {
+    id: 'f4-red-lab',
+    machineId: 'workstation-01',
+    type: 'red-team-console',
+    title: 'Red Team Training Sandbox',
+    subtitle: '10.99.0.0/24 • Authorized Attack Simulation',
+    roomId: 'f4-training-lab',
+    position: [7, 18.0, -8],
+    rotation: [0, 0, 0],
+    levelId: 26,
+  },
 ]
 
 export function detectFloorIndex(y) {
