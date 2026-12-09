@@ -1,6 +1,11 @@
 import { getQualityConfig } from '../systems/QualitySystem.js'
 import { useWorld3dStore } from '../../store/world3dStore.js'
+import { FLOORS } from '../world/BuildingLayout.js'
 
+/**
+ * LightingRig — Bright, balanced corporate office lighting with natural window daylight,
+ * warm-white ceiling lights on all 5 floors, soft shadows, and subtle depth fog.
+ */
 export function LightingRig() {
   const quality = useWorld3dStore((s) => s.settings.graphicsQuality)
   const shadows = useWorld3dStore((s) => s.settings.shadows)
@@ -8,33 +13,48 @@ export function LightingRig() {
 
   return (
     <>
-      <color attach="background" args={['#050811']} />
-      <fog attach="fog" args={['#050811', 16, cfg.fogFar]} />
+      <color attach="background" args={['#0f172a']} />
+      <fog attach="fog" args={['#0f172a', 26, Math.max(65, cfg.fogFar + 20)]} />
 
-      <ambientLight intensity={0.45} color="#cbd5e1" />
-      <hemisphereLight args={['#38bdf8', '#0f172a', 0.5]} />
+      {/* Balanced base illumination so dark surfaces retain detail */}
+      <ambientLight intensity={0.9} color="#f1f5f9" />
+      <hemisphereLight args={['#e0f2fe', '#334155', 0.95]} />
 
+      {/* Natural daylight streaming through exterior office windows */}
       <directionalLight
-        position={[14, 24, 16]}
-        intensity={1.35}
-        color="#f8fafc"
+        position={[18, 30, 20]}
+        intensity={1.75}
+        color="#fffbeb"
         castShadow={cfg.shadows}
         shadow-mapSize-width={cfg.shadowMapSize}
         shadow-mapSize-height={cfg.shadowMapSize}
         shadow-camera-near={1}
-        shadow-camera-far={70}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={26}
-        shadow-camera-bottom={-26}
-        shadow-bias={-0.0005}
+        shadow-camera-far={85}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={28}
+        shadow-camera-bottom={-28}
+        shadow-bias={-0.0004}
+        shadow-radius={3}
       />
 
-      {/* Room accent lights */}
-      <pointLight position={[0, 3.8, 9]} intensity={1.8} distance={16} color="#10b981" />
-      <pointLight position={[-7, 3.8, -4]} intensity={2.0} distance={16} color="#06b6d4" />
-      <pointLight position={[7, 3.8, -4]} intensity={2.2} distance={16} color="#3b82f6" />
-      <pointLight position={[0, 3.8, -17]} intensity={2.4} distance={16} color="#f43f5e" />
+      {/* Secondary cool sky fill from opposite side */}
+      <directionalLight position={[-16, 18, -14]} intensity={0.65} color="#bae6fd" />
+
+      {/* Warm-white ceiling lights on all 5 floors (two per floor for even coverage) */}
+      {FLOORS.map((floor) => {
+        const lightY = floor.y + 3.85
+        const isSocFloor = floor.index === 3
+        const isServerFloor = floor.index === 2
+        const tint = isSocFloor ? '#e0f2fe' : isServerFloor ? '#dbeafe' : '#fef3c7'
+        return (
+          <group key={floor.index}>
+            <pointLight position={[-6.5, lightY, -3]} intensity={1.85} distance={22} decay={1.4} color={tint} />
+            <pointLight position={[6.5, lightY, -3]} intensity={1.85} distance={22} decay={1.4} color={tint} />
+            <pointLight position={[0, lightY, 7]} intensity={1.6} distance={20} decay={1.4} color="#fef9c3" />
+          </group>
+        )
+      })}
     </>
   )
 }

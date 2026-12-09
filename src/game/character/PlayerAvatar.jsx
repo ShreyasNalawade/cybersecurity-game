@@ -20,11 +20,18 @@ export function PlayerAvatar({ keysRef, pollGamepad }) {
   const staminaRef = useRef(100)
   const jumpCooldownRef = useRef(0)
 
+  const lastSyncedRef = useRef({ x: 0, y: 1, z: 8, anim: 'idle', stamina: 100 })
+
   const { rapier, world } = useRapier()
 
   const phase = useWorld3dStore((s) => s.world.phase)
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
   const isElevatorOpen = useWorld3dStore((s) => s.interaction.isElevatorOpen)
+  const isEquipmentOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
+  const isDialogueOpen = useWorld3dStore((s) => s.npcDialogue.isOpen)
+  const isSocOpen = useWorld3dStore((s) => s.cyberOps.isSocOpen)
+  const isRedLabOpen = useWorld3dStore((s) => s.cyberOps.isRedLabOpen)
+  const flashlightOn = useWorld3dStore((s) => s.player.flashlightOn)
   const updatePlayerTransform = useWorld3dStore((s) => s.updatePlayerTransform)
 
   useFrame((_, delta) => {
@@ -41,7 +48,7 @@ export function PlayerAvatar({ keysRef, pollGamepad }) {
       return
     }
 
-    if (phase !== 'playing' || isTerminalOpen || isElevatorOpen) {
+    if (phase !== 'playing' || isTerminalOpen || isElevatorOpen || isEquipmentOpen || isDialogueOpen || isSocOpen || isRedLabOpen) {
       body.setLinvel({ x: 0, y: body.linvel().y, z: 0 }, true)
       if (isTerminalOpen) {
         const dev = useWorld3dStore.getState().interaction.activeTerminalDevice
@@ -140,26 +147,34 @@ export function PlayerAvatar({ keysRef, pollGamepad }) {
           ? 'NAVIGATING'
           : 'OPERATIONAL'
 
-    updatePlayerTransform([t.x, t.y, t.z], yawRef.current, dir.moving, canSprint, {
-      isGrounded,
-      animState,
-      stamina: Math.round(staminaRef.current),
-      statusLabel,
-    })
+    // Throttle Zustand store updates so HUD stays reactive without 60Hz unnecessary re-renders
+    const prev = lastSyncedRef.current
+    const movedDist = Math.hypot(t.x - prev.x, t.y - prev.y, t.z - prev.z)
+    const roundedStamina = Math.round(staminaRef.current)
+    if (movedDist > 0.03 || prev.anim !== animState || prev.stamina !== roundedStamina) {
+      lastSyncedRef.current = { x: t.x, y: t.y, z: t.z, anim: animState, stamina: roundedStamina }
+      updatePlayerTransform([t.x, t.y, t.z], yawRef.current, dir.moving, canSprint, {
+        isGrounded,
+        animState,
+        stamina: roundedStamina,
+        statusLabel,
+      })
+    }
   })
 
   return (
     <RigidBody
       ref={bodyRef}
-      position={[0, 1.1, 10]}
+      position={[0, 1.0, 8]}
       enabledRotations={[false, false, false]}
-      linearDamping={0.4}
+      canSleep={false}
+      linearDamping={0.1}
       colliders={false}
       name="player-body"
     >
-      <CapsuleCollider args={[0.42, 0.32]} />
+      <CapsuleCollider args={[0.42, 0.32]} friction={0} restitution={0} />
       <group ref={rigWrapperRef}>
-        <HumanoidRig animStateRef={animStateRef} turnLeanRef={turnLeanRef} />
+        <HumanoidRig animStateRef={animStateRef} turnLeanRef={turnLeanRef} flashlightOn={flashlightOn} />
       </group>
     </RigidBody>
   )

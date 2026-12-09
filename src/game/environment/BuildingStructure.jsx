@@ -1,8 +1,9 @@
+import { Suspense } from 'react'
 import { RigidBody } from '@react-three/rapier'
 import { Text } from '@react-three/drei'
-import { FLOORS, FLOOR_HEIGHT, HQ_ROOMS } from '../world/BuildingLayout.js'
+import { FLOORS, FLOOR_HEIGHT } from '../world/BuildingLayout.js'
 
-function SolidBox({ position, size, color = '#1e293b', roughness = 0.75, metalness = 0.2, castShadow = true }) {
+function SolidBox({ position, size, color = '#334155', roughness = 0.7, metalness = 0.15, castShadow = true }) {
   return (
     <RigidBody type="fixed" colliders="cuboid">
       <mesh position={position} castShadow={castShadow} receiveShadow>
@@ -18,11 +19,11 @@ function GlassWindow({ position, size }) {
     <mesh position={position}>
       <boxGeometry args={size} />
       <meshStandardMaterial
-        color="#38bdf8"
+        color="#bae6fd"
         transparent
-        opacity={0.22}
+        opacity={0.26}
         roughness={0.08}
-        metalness={0.85}
+        metalness={0.6}
       />
     </mesh>
   )
@@ -30,16 +31,20 @@ function GlassWindow({ position, size }) {
 
 function FloorSlab({ floorIndex }) {
   const y = floorIndex * FLOOR_HEIGHT
+  const floorColor =
+    floorIndex === 2
+      ? '#1e293b' // Server room raised tile slate
+      : floorIndex === 3
+        ? '#1e2436' // SOC operations dark-blue carpet
+        : '#273244' // Modern corporate stone/carpet
+
   if (floorIndex === 0) {
-    return <SolidBox position={[0, -0.25, 0]} size={[32, 0.5, 28]} color="#0a101d" roughness={0.85} castShadow={false} />
+    return <SolidBox position={[0, -0.25, 0]} size={[32, 0.5, 28]} color="#2b3648" roughness={0.6} castShadow={false} />
   }
-  // Floors 1-4 leave stairwell opening at x: [10, 16], z: [4, 14]
   return (
     <group>
-      {/* Main west + north slab */}
-      <SolidBox position={[-3, y - 0.15, 0]} size={[26, 0.3, 28]} color="#0c1322" roughness={0.8} castShadow={false} />
-      {/* East-north slab (z: -14 to 4) */}
-      <SolidBox position={[13, y - 0.15, -5]} size={[6, 0.3, 18]} color="#0c1322" roughness={0.8} castShadow={false} />
+      <SolidBox position={[-3, y - 0.15, 0]} size={[26, 0.3, 28]} color={floorColor} roughness={0.65} castShadow={false} />
+      <SolidBox position={[13, y - 0.15, -5]} size={[6, 0.3, 18]} color={floorColor} roughness={0.65} castShadow={false} />
     </group>
   )
 }
@@ -56,7 +61,6 @@ function StairFlight({ floorIndex }) {
 
   return (
     <group>
-      {/* Smooth invisible Rapier ramp collider for reliable walking up/down */}
       <RigidBody type="fixed" colliders="cuboid">
         <mesh
           position={[13, baseY + FLOOR_HEIGHT / 2 - 0.12, startZ - runLength / 2]}
@@ -67,7 +71,6 @@ function StairFlight({ floorIndex }) {
         </mesh>
       </RigidBody>
 
-      {/* Visual Steps */}
       {Array.from({ length: steps }).map((_, i) => (
         <mesh
           key={i}
@@ -76,11 +79,10 @@ function StairFlight({ floorIndex }) {
           castShadow
         >
           <boxGeometry args={[4.4, stepRise, stepDepth + 0.05]} />
-          <meshStandardMaterial color={i % 2 === 0 ? '#1e293b' : '#263349'} roughness={0.65} metalness={0.3} />
+          <meshStandardMaterial color={i % 2 === 0 ? '#334155' : '#475569'} roughness={0.6} metalness={0.2} />
         </mesh>
       ))}
 
-      {/* Glowing Safety Handrail */}
       <mesh position={[10.8, baseY + FLOOR_HEIGHT / 2 + 0.9, startZ - runLength / 2]} rotation={[rampAngle, 0, 0]}>
         <boxGeometry args={[0.08, 0.08, rampLen]} />
         <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.45} />
@@ -93,70 +95,70 @@ function FloorPartitions({ floorIndex }) {
   const y = floorIndex * FLOOR_HEIGHT
   const wallH = FLOOR_HEIGHT - 0.3
   const wallY = y + wallH / 2
-  const wallColor = floorIndex === 3 ? '#24182c' : floorIndex === 2 ? '#162238' : '#1b263b'
+  const wallColor = floorIndex === 3 ? '#2c3347' : floorIndex === 2 ? '#293548' : '#38465c'
 
   return (
     <group>
-      {/* Exterior Perimeter Walls with Windows */}
-      {/* North Wall (with window band) */}
-      <SolidBox position={[0, y + 0.6, -14]} size={[32, 1.2, 0.4]} color={wallColor} />
-      <SolidBox position={[0, y + 3.6, -14]} size={[32, 1.2, 0.4]} color={wallColor} />
-      <GlassWindow position={[0, y + 2.1, -14]} size={[31.4, 1.8, 0.1]} />
+      {/* Exterior Facade with Large Daylight Windows */}
+      <SolidBox position={[0, y + 0.55, -14]} size={[32, 1.1, 0.4]} color={wallColor} />
+      <SolidBox position={[0, y + 3.65, -14]} size={[32, 1.1, 0.4]} color={wallColor} />
+      <GlassWindow position={[0, y + 2.1, -14]} size={[31.4, 2.0, 0.1]} />
 
-      {/* South Wall */}
-      <SolidBox position={[0, y + 0.6, 14]} size={[32, 1.2, 0.4]} color={wallColor} />
-      <SolidBox position={[0, y + 3.6, 14]} size={[32, 1.2, 0.4]} color={wallColor} />
-      <GlassWindow position={[0, y + 2.1, 14]} size={[31.4, 1.8, 0.1]} />
+      <SolidBox position={[0, y + 0.55, 14]} size={[32, 1.1, 0.4]} color={wallColor} />
+      <SolidBox position={[0, y + 3.65, 14]} size={[32, 1.1, 0.4]} color={wallColor} />
+      <GlassWindow position={[0, y + 2.1, 14]} size={[31.4, 2.0, 0.1]} />
 
-      {/* West Wall */}
       <SolidBox position={[-16, wallY, 0]} size={[0.4, wallH, 28]} color={wallColor} />
-
-      {/* East Wall */}
       <SolidBox position={[16, wallY, 0]} size={[0.4, wallH, 28]} color={wallColor} />
 
-      {/* Interior Hallway Dividers (North Rooms z=-2, South Rooms z=2) */}
+      {/* Interior Partitions */}
       {floorIndex === 0 ? (
         <>
-          {/* Ground floor open lobby with Reception & Security divider at z=-4 */}
           <SolidBox position={[-11.5, wallY, -4]} size={[8.6, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[0, wallY, -4]} size={[6.0, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[11.5, wallY, -4]} size={[8.6, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[0, wallY, -9]} size={[0.3, wallH, 10]} color={wallColor} />
+          {/* CyberTech HQ Lobby Branding Wall Sign */}
+          <Suspense fallback={null}>
+            <Text position={[0, y + 2.75, -3.8]} fontSize={0.55} color="#38bdf8" anchorX="center">
+              CYBERTECH HEADQUARTERS
+            </Text>
+          </Suspense>
         </>
       ) : (
         <>
-          {/* North Hallway Wall (z = -2) with doorways at x=-7 and x=7 */}
           <SolidBox position={[-12.5, wallY, -2]} size={[6.8, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[0, wallY, -2]} size={[10.4, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[12.5, wallY, -2]} size={[6.8, wallH, 0.3]} color={wallColor} />
-          {/* North Room Center Divider */}
           <SolidBox position={[0, wallY, -8]} size={[0.3, wallH, 12]} color={wallColor} />
 
-          {/* South Hallway Wall (z = 2) with doorways at x=-7 and x=5 */}
           <SolidBox position={[-12.5, wallY, 2]} size={[6.8, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[-1, wallY, 2]} size={[8.4, wallH, 0.3]} color={wallColor} />
           <SolidBox position={[9, wallY, 2]} size={[3.6, wallH, 0.3]} color={wallColor} />
-          {/* South Room Center Divider */}
           <SolidBox position={[0, wallY, 8]} size={[0.3, wallH, 12]} color={wallColor} />
         </>
       )}
 
-      {/* Floor Indicator Sign at Stairwell & Elevator */}
-      <Text
-        position={[10.2, y + 2.6, 5.2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        fontSize={0.55}
-        color="#38bdf8"
-        anchorX="center"
-      >
-        {`${FLOORS[floorIndex].code} — STAIRS`}
-      </Text>
+      {/* Clean Wall-Mounted Floor Indicator */}
+      <Suspense fallback={null}>
+        <Text
+          position={[10.2, y + 2.6, 5.2]}
+          rotation={[0, -Math.PI / 2, 0]}
+          fontSize={0.48}
+          color="#e0f2fe"
+          anchorX="center"
+        >
+          {`FLOOR ${FLOORS[floorIndex].code}`}
+        </Text>
+      </Suspense>
 
-      {/* Ceiling Light Strip along Central Hallway */}
-      <mesh position={[0, y + FLOOR_HEIGHT - 0.35, 0]}>
-        <boxGeometry args={[20, 0.08, 0.45]} />
-        <meshStandardMaterial color="#e2e8f0" emissive="#38bdf8" emissiveIntensity={0.65} />
-      </mesh>
+      {/* Warm-White Ceiling Light Panels */}
+      {[-7, 0, 7].map((lx) => (
+        <mesh key={lx} position={[lx, y + FLOOR_HEIGHT - 0.32, 0]}>
+          <boxGeometry args={[4.5, 0.06, 0.8]} />
+          <meshStandardMaterial color="#f8fafc" emissive="#fef3c7" emissiveIntensity={1.1} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -172,28 +174,8 @@ export function BuildingStructure() {
         </group>
       ))}
 
-      {/* Top Roof / Ceiling on Floor 4 */}
-      <SolidBox position={[0, 5 * FLOOR_HEIGHT - 0.15, 0]} size={[32, 0.3, 28]} color="#090e1a" castShadow={false} />
-
-      {/* Room Number & Floor Name Signs */}
-      {HQ_ROOMS.map((room) => (
-        <Text
-          key={room.id}
-          position={[
-            (room.bounds.minX + room.bounds.maxX) / 2,
-            room.floor * FLOOR_HEIGHT + 0.06,
-            (room.bounds.minZ + room.bounds.maxZ) / 2,
-          ]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={0.48}
-          color={room.accent}
-          fillOpacity={0.45}
-          anchorX="center"
-          anchorY="middle"
-        >
-          {`${room.roomNumber} • ${room.name.toUpperCase()}`}
-        </Text>
-      ))}
+      {/* Top Roof / Ceiling */}
+      <SolidBox position={[0, 5 * FLOOR_HEIGHT - 0.15, 0]} size={[32, 0.3, 28]} color="#1e293b" castShadow={false} />
     </group>
   )
 }

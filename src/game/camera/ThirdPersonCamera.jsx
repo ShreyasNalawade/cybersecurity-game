@@ -3,8 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
 import * as THREE from 'three'
 import { useWorld3dStore } from '../../store/world3dStore.js'
+import { FLOOR_HEIGHT } from '../world/BuildingLayout.js'
 
 const pivotVec = new THREE.Vector3()
+const lookVec = new THREE.Vector3()
 const desiredPos = new THREE.Vector3()
 const rayDir = new THREE.Vector3()
 
@@ -16,9 +18,29 @@ export function ThirdPersonCamera({ pollGamepad }) {
   const sensitivity = useWorld3dStore((s) => s.settings.cameraSensitivity)
   const phase = useWorld3dStore((s) => s.world.phase)
   const isTerminalOpen = useWorld3dStore((s) => s.interaction.isTerminalOpen)
+  const isEquipmentOpen = useWorld3dStore((s) => s.interaction.isEquipmentOpen)
+  const isDialogueOpen = useWorld3dStore((s) => s.npcDialogue.isOpen)
+  const isSocOpen = useWorld3dStore((s) => s.cyberOps.isSocOpen)
+  const isRedLabOpen = useWorld3dStore((s) => s.cyberOps.isRedLabOpen)
+  const isInventoryOpen = useWorld3dStore((s) => s.inventory.isOpen)
+  const isMapOpen = useWorld3dStore((s) => s.mission.isMapPanelOpen)
+  const isSettingsOpen = useWorld3dStore((s) => s.settings.isOpen)
+  const isControlsOpen = useWorld3dStore((s) => s.settings.isControlsOpen)
+
+  const modalActive =
+    phase !== 'playing' ||
+    isTerminalOpen ||
+    isEquipmentOpen ||
+    isDialogueOpen ||
+    isSocOpen ||
+    isRedLabOpen ||
+    isInventoryOpen ||
+    isMapOpen ||
+    isSettingsOpen ||
+    isControlsOpen
 
   const yawRef = useRef(0)
-  const pitchRef = useRef(0.28)
+  const pitchRef = useRef(0.24)
   const isDraggingRef = useRef(false)
   const initializedRef = useRef(false)
 
@@ -29,14 +51,28 @@ export function ThirdPersonCamera({ pollGamepad }) {
     }
   }, [camera, fov])
 
+  // Release pointer lock automatically whenever any menu/modal/terminal opens
+  useEffect(() => {
+    if (modalActive && document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
+  }, [modalActive])
+
   useEffect(() => {
     const dom = gl.domElement
     if (!dom) return
 
     const onMouseDown = (e) => {
-      if (phase !== 'playing' || isTerminalOpen) return
+      if (modalActive) return
       if (e.button === 0 || e.button === 2) {
         isDraggingRef.current = true
+        if (document.pointerLockElement !== dom && dom.requestPointerLock) {
+          try {
+            dom.requestPointerLock()
+          } catch {
+            // fallback to drag
+          }
+        }
       }
     }
 
@@ -45,18 +81,18 @@ export function ThirdPersonCamera({ pollGamepad }) {
     }
 
     const onMouseMove = (e) => {
-      if (phase !== 'playing' || isTerminalOpen) return
+      if (modalActive) return
       const locked = document.pointerLockElement === dom
       if (!locked && !isDraggingRef.current) return
 
-      const scale = 0.0032 * sensitivity
+      const scale = 0.003 * sensitivity
       yawRef.current -= e.movementX * scale
-      pitchRef.current = Math.max(0.05, Math.min(1.15, pitchRef.current + e.movementY * scale))
+      pitchRef.current = Math.max(0.08, Math.min(0.95, pitchRef.current + e.movementY * scale))
       useWorld3dStore.getState().updateCamera({ yaw: yawRef.current, pitch: pitchRef.current })
     }
 
     const onWheel = (e) => {
-      if (phase !== 'playing' || isTerminalOpen) return
+      if (modalActive) return
       const curr = useWorld3dStore.getState().camera.distance
       const next = Math.max(2.8, Math.min(10.5, curr + e.deltaY * 0.004))
       useWorld3dStore.getState().updateCamera({ distance: next })
@@ -73,14 +109,14 @@ export function ThirdPersonCamera({ pollGamepad }) {
       window.removeEventListener('mousemove', onMouseMove)
       dom.removeEventListener('wheel', onWheel)
     }
-  }, [gl, phase, isTerminalOpen, sensitivity])
+  }, [gl, modalActive, sensitivity])
 
   useFrame((_, delta) => {
-    if (phase === 'playing' && !isTerminalOpen && pollGamepad) {
+    if (!modalActive && pollGamepad) {
       const pad = pollGamepad()
       if (Math.abs(pad.camX) > 0 || Math.abs(pad.camY) > 0) {
         yawRef.current -= pad.camX * delta * 2.2 * sensitivity
-        pitchRef.current = Math.max(0.05, Math.min(1.15, pitchRef.current + pad.camY * delta * 1.5 * sensitivity))
+        pitchRef.current = Math.max(0.08, Math.min(0.95, pitchRef.current + pad.camY * delta * 1.5 * sensitivity))
         useWorld3dStore.getState().updateCamera({ yaw: yawRef.current, pitch: pitchRef.current })
       }
     }
@@ -89,19 +125,22 @@ export function ThirdPersonCamera({ pollGamepad }) {
     const p = state.player.position
     const camCfg = state.camera
 
+    // Close-up workstation inspection camera
     if (camCfg.mode === 'workstation' && state.interaction.activeTerminalDevice) {
       const devPos = state.interaction.activeTerminalDevice.position
       desiredPos.set(devPos[0], devPos[1] + 1.55, devPos[2] + 1.35)
-      pivotVec.set(devPos[0], devPos[1] + 1.18, devPos[2] - 0.15)
+      lookVec.set(devPos[0], devPos[1] + 1.18, devPos[2] - 0.15)
       camera.position.lerp(desiredPos, Math.min(1, delta * 8))
-      camera.lookAt(pivotVec)
+      camera.lookAt(lookVec)
       return
     }
 
     const yaw = yawRef.current
     const pitch = pitchRef.current
 
-    pivotVec.set(p[0], p[1] + 0.9, p[2])
+    // Pivot at upper torso; look target slightly higher & forward so character sits in lower-middle of screen
+    pivotVec.set(p[0], p[1] + 1.1, p[2])
+    lookVec.set(p[0] - Math.sin(yaw) * 1.2, p[1] + 1.35, p[2] - Math.cos(yaw) * 1.2)
 
     const horizDist = camCfg.distance * Math.cos(pitch)
     const vertDist = camCfg.distance * Math.sin(pitch)
@@ -111,31 +150,36 @@ export function ThirdPersonCamera({ pollGamepad }) {
       pivotVec.z + Math.cos(yaw) * horizDist
     )
 
-    // Camera collision detection via Rapier raycast so camera never enters walls
+    // Prevent camera from entering floor or ceiling of current floor
+    const floorBaseY = state.location.floorIndex * FLOOR_HEIGHT
+    desiredPos.y = Math.max(floorBaseY + 0.55, Math.min(floorBaseY + FLOOR_HEIGHT - 0.55, desiredPos.y))
+
+    // Camera collision detection via Rapier raycast (ignoring close hits inside player capsule)
     rayDir.subVectors(desiredPos, pivotVec)
     const maxDist = rayDir.length()
     if (maxDist > 0.01) {
       rayDir.normalize()
+      const rayOrigin = pivotVec.clone().addScaledVector(rayDir, 0.55)
       const ray = new rapier.Ray(
-        { x: pivotVec.x, y: pivotVec.y, z: pivotVec.z },
+        { x: rayOrigin.x, y: rayOrigin.y, z: rayOrigin.z },
         { x: rayDir.x, y: rayDir.y, z: rayDir.z }
       )
-      const hit = world.castRay(ray, maxDist, true)
-      if (hit && hit.timeOfImpact > 0.4 && hit.timeOfImpact < maxDist) {
-        const safeDist = Math.max(camCfg.minDistance || 1.8, hit.timeOfImpact - 0.35)
-        desiredPos.copy(pivotVec).addScaledVector(rayDir, safeDist)
+      const hit = world.castRay(ray, Math.max(0.1, maxDist - 0.55), true)
+      if (hit && hit.timeOfImpact > 0.1) {
+        const safeDist = Math.max(camCfg.minDistance || 2.0, hit.timeOfImpact + 0.2)
+        desiredPos.copy(pivotVec).addScaledVector(rayDir, Math.min(maxDist, safeDist))
       }
     }
 
     if (!initializedRef.current) {
       camera.position.copy(desiredPos)
-      camera.lookAt(pivotVec)
+      camera.lookAt(lookVec)
       initializedRef.current = true
       return
     }
 
-    camera.position.lerp(desiredPos, Math.min(1, delta * 10))
-    camera.lookAt(pivotVec)
+    camera.position.lerp(desiredPos, Math.min(1, delta * 12))
+    camera.lookAt(lookVec)
   })
 
   return null

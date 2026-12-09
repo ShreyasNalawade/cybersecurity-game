@@ -13,11 +13,12 @@ export function MissionTrackerHud() {
   const simVersion = useGameStore((s) => s.simVersion)
   void simVersion
 
-  const worldState = useWorld3dStore((s) => s)
-  const playerPos = worldState.player.position
-  const activeStoryId = worldState.mission.activeStoryMissionId
-  const timeRemainingSec = worldState.mission.timeRemainingSec
-  const tickMissionTimer = worldState.tickMissionTimer
+  const playerPos = useWorld3dStore((s) => s.player.position)
+  const showTracker = useWorld3dStore((s) => s.mission.showTracker)
+  const activeStoryId = useWorld3dStore((s) => s.mission.activeStoryMissionId)
+  const timeRemainingSec = useWorld3dStore((s) => s.mission.timeRemainingSec)
+  const tickMissionTimer = useWorld3dStore((s) => s.tickMissionTimer)
+  const portConnections = useWorld3dStore((s) => s.interaction.portConnections)
 
   useEffect(() => {
     if (timeRemainingSec === null || timeRemainingSec <= 0) return
@@ -25,12 +26,14 @@ export function MissionTrackerHud() {
     return () => clearInterval(id)
   }, [timeRemainingSec, tickMissionTimer])
 
+  if (!showTracker) return null
+
   const storyMission = activeStoryId ? getStoryMissionById(activeStoryId) : null
 
   if (storyMission) {
     const objs = storyMission.objectives.map((o) => ({
       ...o,
-      completed: Boolean(o.validate(cluster, worldState)),
+      completed: Boolean(o.validate(cluster, { interaction: { portConnections } })),
     }))
     const doneCount = objs.filter((o) => o.completed).length
     const tgt = storyMission.targetLocation

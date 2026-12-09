@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { RigidBody } from '@react-three/rapier'
 import { Text } from '@react-three/drei'
 import { FLOORS, ELEVATOR_POS } from '../world/BuildingLayout.js'
@@ -40,9 +41,11 @@ export function ElevatorSystem() {
               <planeGeometry args={[2.6, 2.6]} />
               <meshStandardMaterial color="#0c4a6e" emissive="#0ea5e9" emissiveIntensity={0.35} />
             </mesh>
-            <Text position={[0, 2.2, 1.5]} rotation={[0, Math.PI, 0]} fontSize={0.35} color="#38bdf8" anchorX="center">
-              {`ELEVATOR • ${floor.code}`}
-            </Text>
+            <Suspense fallback={null}>
+              <Text position={[0, 2.2, 1.5]} rotation={[0, Math.PI, 0]} fontSize={0.35} color="#38bdf8" anchorX="center">
+                {`ELEVATOR • ${floor.code}`}
+              </Text>
+            </Suspense>
           </InteractableObject>
         )
       })}

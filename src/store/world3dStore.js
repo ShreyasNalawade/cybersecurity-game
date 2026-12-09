@@ -44,19 +44,21 @@ export const useWorld3dStore = create((set, get) => ({
     isMoving: false,
     isSprinting: false,
     isGrounded: true,
-    animState: 'idle', // 'idle' | 'walk' | 'run' | 'jump' | 'land' | 'turn'
+    animState: 'idle', // 'idle' | 'walk' | 'run' | 'jump' | 'land' | 'turn' | 'sit'
     stamina: 100, // 0-100 non-combat operative stamina
     statusLabel: 'OPERATIONAL',
+    flashlightOn: false,
   },
 
   // 3. Camera state
   camera: {
-    mode: 'third-person',
-    distance: 6.2,
-    minDistance: 2.0,
+    mode: 'third-person', // 'third-person' | 'workstation'
+    viewPreset: 'standard', // 'standard' | 'close' | 'wide'
+    distance: 5.8,
+    minDistance: 2.2,
     heightOffset: 1.5,
     yaw: 0,
-    pitch: 0.28,
+    pitch: 0.24,
   },
 
   // 4. Current location
@@ -106,6 +108,7 @@ export const useWorld3dStore = create((set, get) => ({
   mission: {
     activeTitle: 'Talk to Samira Patel (Helpdesk) in the Lobby',
     showTracker: true,
+    isMapPanelOpen: false,
     activeStoryMissionId: null,
     completedStoryMissionIds: [],
     timeRemainingSec: null,
@@ -148,12 +151,13 @@ export const useWorld3dStore = create((set, get) => ({
   settings: {
     graphicsQuality: 'medium', // 'low' | 'medium' | 'high'
     shadows: true,
-    fov: 55,
+    fov: 58,
     cameraSensitivity: 1.0,
     masterVolume: 0.4,
     muted: false,
     showMinimap: true,
     isOpen: false,
+    isControlsOpen: false,
   },
 
   // Actions
@@ -186,7 +190,15 @@ export const useWorld3dStore = create((set, get) => ({
   },
 
   togglePause() {
-    const { world, interaction, inventory, settings, npcDialogue, cyberOps } = get()
+    const { world, interaction, inventory, settings, npcDialogue, cyberOps, mission } = get()
+    if (settings.isControlsOpen) {
+      set((s) => ({ settings: { ...s.settings, isControlsOpen: false } }))
+      return
+    }
+    if (mission.isMapPanelOpen) {
+      set((s) => ({ mission: { ...s.mission, isMapPanelOpen: false } }))
+      return
+    }
     if (cyberOps.isSocOpen) {
       set((s) => ({ cyberOps: { ...s.cyberOps, isSocOpen: false } }))
       return
@@ -568,6 +580,39 @@ export const useWorld3dStore = create((set, get) => ({
         world: { ...s.world, alertState: active.length > 0 ? 'CRITICAL' : 'NOMINAL' },
       }
     })
+  },
+
+  toggleFlashlight() {
+    set((s) => ({
+      player: { ...s.player, flashlightOn: !s.player.flashlightOn },
+    }))
+  },
+
+  cycleCameraView() {
+    const curr = get().camera.viewPreset
+    const next = curr === 'standard' ? 'close' : curr === 'close' ? 'wide' : 'standard'
+    const dist = next === 'close' ? 3.8 : next === 'wide' ? 8.2 : 5.8
+    set((s) => ({
+      camera: { ...s.camera, viewPreset: next, distance: dist },
+    }))
+  },
+
+  toggleObjectivesTracker() {
+    set((s) => ({
+      mission: { ...s.mission, showTracker: !s.mission.showTracker },
+    }))
+  },
+
+  toggleMissionPanel(force) {
+    set((s) => ({
+      mission: { ...s.mission, isMapPanelOpen: typeof force === 'boolean' ? force : !s.mission.isMapPanelOpen },
+    }))
+  },
+
+  toggleControlsModal(force) {
+    set((s) => ({
+      settings: { ...s.settings, isControlsOpen: typeof force === 'boolean' ? force : !s.settings.isControlsOpen },
+    }))
   },
 
   addInventoryItem(item) {

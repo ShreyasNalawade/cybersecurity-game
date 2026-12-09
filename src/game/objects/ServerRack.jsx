@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Detailed, Text } from '@react-three/drei'
 import { RigidBody } from '@react-three/rapier'
@@ -45,9 +45,11 @@ export function ServerRack({ rackId = 'RACK-2A', statusColor = '#10b981', powere
           <mesh geometry={rackGeo} material={rackMat} castShadow receiveShadow />
 
           {/* Rack ID Placard */}
-          <Text position={[0, 1.02, 0.52]} fontSize={0.12} color="#38bdf8" anchorX="center">
-            {rackId}
-          </Text>
+          <Suspense fallback={null}>
+            <Text position={[0, 1.02, 0.52]} fontSize={0.12} color="#38bdf8" anchorX="center">
+              {rackId}
+            </Text>
+          </Suspense>
 
           {/* 4U Server Chassis & Drive Bays */}
           {[-0.65, -0.2, 0.25, 0.7].map((y, idx) => (

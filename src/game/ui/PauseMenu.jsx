@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Briefcase, Home, Map, Play, RotateCcw, Settings } from 'lucide-react'
+import { Briefcase, Home, Keyboard, Map, Play, RotateCcw, Settings } from 'lucide-react'
 import { useWorld3dStore } from '../../store/world3dStore.js'
 import { useGameStore } from '../../store/gameStore.js'
 import { Button } from '../../components/ui/Primitives.jsx'
@@ -10,6 +10,7 @@ export function PauseMenu() {
   const setGamePhase = useWorld3dStore((s) => s.setGamePhase)
   const toggleInventory = useWorld3dStore((s) => s.toggleInventory)
   const toggleSettings = useWorld3dStore((s) => s.toggleSettings)
+  const toggleControlsModal = useWorld3dStore((s) => s.toggleControlsModal)
   const resetClusterLab = useGameStore((s) => s.resetClusterLab)
 
   if (phase !== 'paused') return null
@@ -36,6 +37,10 @@ export function PauseMenu() {
           >
             <Briefcase className="h-4 w-4" />
             Inventory
+          </Button>
+          <Button variant="secondary" onClick={() => toggleControlsModal(true)}>
+            <Keyboard className="h-4 w-4" />
+            Controls
           </Button>
           <Button variant="secondary" onClick={() => toggleSettings(true)}>
             <Settings className="h-4 w-4" />

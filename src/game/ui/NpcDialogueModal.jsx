@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Award, CheckCircle2, MessageSquare, X } from 'lucide-react'
 import { useWorld3dStore } from '../../store/world3dStore.js'
 import { useGameStore } from '../../store/gameStore.js'
@@ -16,22 +17,12 @@ export function NpcDialogueModal() {
   const cluster = useGameStore((s) => s.cluster)
   const profile = useGameStore((s) => s.profile)
 
-  if (!npcDialogue.isOpen || !npcDialogue.activeNpc) return null
-
   const npc = npcDialogue.activeNpc
-  const mission = npc.missionId ? getStoryMissionById(npc.missionId) : null
+  const mission = npc?.missionId ? getStoryMissionById(npc.missionId) : null
   const isCompleted = mission ? missionState.completedStoryMissionIds.includes(mission.id) : false
   const isActive = mission ? missionState.activeStoryMissionId === mission.id : false
   const isReady =
     isActive && mission?.objectives.every((o) => o.validate(cluster, worldState))
-
-  let dialogueText = npc.defaultGreeting
-  if (mission) {
-    if (isCompleted) dialogueText = mission.dialogue.completed
-    else if (isReady) dialogueText = mission.dialogue.ready
-    else if (isActive) dialogueText = mission.dialogue.inProgress
-    else dialogueText = mission.dialogue.offer
-  }
 
   const handleClaimReward = async () => {
     if (!mission) return
@@ -45,6 +36,31 @@ export function NpcDialogueModal() {
     await saveProfile(updatedProfile)
     completeStoryMission(mission.id)
     closeNpcDialogue()
+  }
+
+  useEffect(() => {
+    if (!npcDialogue.isOpen || !npc) return
+    const onKey = (e) => {
+      if (e.key !== 'Enter') return
+      if (mission && !isCompleted && !isActive) {
+        acceptStoryMission(mission.id, cluster)
+        closeNpcDialogue()
+      } else if (isReady) {
+        handleClaimReward()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  if (!npcDialogue.isOpen || !npc) return null
+
+  let dialogueText = npc.defaultGreeting
+  if (mission) {
+    if (isCompleted) dialogueText = mission.dialogue.completed
+    else if (isReady) dialogueText = mission.dialogue.ready
+    else if (isActive) dialogueText = mission.dialogue.inProgress
+    else dialogueText = mission.dialogue.offer
   }
 
   return (

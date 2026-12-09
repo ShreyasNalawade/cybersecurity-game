@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { RigidBody } from '@react-three/rapier'
 import { Text } from '@react-three/drei'
 import { InteractableObject } from '../interactions/InteractableObject.jsx'
@@ -24,9 +24,11 @@ export function BuildingDoor({ id, label, position, rotation = [0, 0, 0], defaul
     >
       <group rotation={rotation}>
         {/* Door Header Sign */}
-        <Text position={[0, 3.2, 0.2]} fontSize={0.22} color="#cbd5e1" anchorX="center">
-          {label.toUpperCase()}
-        </Text>
+        <Suspense fallback={null}>
+          <Text position={[0, 3.2, 0.2]} fontSize={0.22} color="#cbd5e1" anchorX="center">
+            {label.toUpperCase()}
+          </Text>
+        </Suspense>
 
         {/* Door Leaf (physically blocks when closed) */}
         {!isOpen && (

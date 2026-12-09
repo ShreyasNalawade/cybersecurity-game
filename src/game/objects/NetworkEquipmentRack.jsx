@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { RigidBody } from '@react-three/rapier'
 import { Text } from '@react-three/drei'
 
@@ -22,9 +23,11 @@ export function NetworkEquipmentRack({
           <meshStandardMaterial color="#0f172a" metalness={0.75} roughness={0.35} />
         </mesh>
 
-        <Text position={[0, 1.0, 0.46]} fontSize={0.11} color="#38bdf8" anchorX="center">
-          {label}
-        </Text>
+        <Suspense fallback={null}>
+          <Text position={[0, 1.0, 0.46]} fontSize={0.11} color="#38bdf8" anchorX="center">
+            {label}
+          </Text>
+        </Suspense>
 
         {/* Core Router */}
         <mesh position={[0, 0.65, 0.44]}>

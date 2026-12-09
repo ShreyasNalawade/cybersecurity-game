@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import * as THREE from 'three'
@@ -107,17 +107,18 @@ export function NpcAgent({ npc }) {
       interactionType="npc"
       onInteract={() => openNpcDialogue(npc)}
     >
-      {/* Visual NPC Rig (positioned relative to InteractableObject or tracked by groupRef) */}
-      <group>
-        {/* Nameplate */}
-        <Text position={[0, 2.25, 0]} fontSize={0.18} color="#f8fafc" anchorX="center">
-          {`${npc.name} (${npc.role})`}
-        </Text>
-        {markerChar && (
-          <Text position={[0, 2.55, 0]} fontSize={0.34} color={markerColor} anchorX="center">
-            {markerChar}
+      {/* Visual NPC Rig */}
+      <group ref={groupRef}>
+        <Suspense fallback={null}>
+          <Text position={[0, 2.25, 0]} fontSize={0.18} color="#f8fafc" anchorX="center">
+            {`${npc.name} (${npc.role})`}
           </Text>
-        )}
+          {markerChar && (
+            <Text position={[0, 2.55, 0]} fontSize={0.34} color={markerColor} anchorX="center">
+              {markerChar}
+            </Text>
+          )}
+        </Suspense>
 
         {/* Body */}
         <mesh position={[0, 0.95, 0]} castShadow>

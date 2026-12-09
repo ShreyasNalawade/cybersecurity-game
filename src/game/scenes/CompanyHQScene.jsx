@@ -17,10 +17,14 @@ import { BuildingDoor } from '../objects/BuildingDoor.jsx'
 import { ElevatorSystem } from '../objects/ElevatorSystem.jsx'
 import {
   ConferenceTable,
+  CoolingUnit,
   LabBench,
+  OfficeWhiteboard,
+  PottedPlant,
   ReceptionDesk,
   SocMonitorWall,
   StorageCrates,
+  WaitingSofa,
 } from '../objects/RoomProps.jsx'
 import { INTERACTABLE_DEVICES } from '../world/BuildingLayout.js'
 import { useWorld3dStore } from '../../store/world3dStore.js'
@@ -55,19 +59,25 @@ export function CompanyHQScene({ keysRef, pollGamepad }) {
         <ElevatorSystem />
         <PlayerAvatar keysRef={keysRef} pollGamepad={pollGamepad} />
 
-        {/* Floor 0: Ground Floor Furniture */}
+        {/* Floor 0: Ground Floor Reception, Sofas & Plants */}
         <ReceptionDesk position={[-7, 0, -8]} />
+        <WaitingSofa position={[5.5, 0, 8]} rotation={[0, Math.PI, 0]} />
+        <PottedPlant position={[-8.5, 0, 11.5]} />
+        <PottedPlant position={[8.5, 0, 11.5]} />
         <BuildingDoor id="door-g-rec" label="G-02 Reception" position={[-6, 0, -4]} />
         <BuildingDoor id="door-g-sec" label="G-03 Security Desk" position={[6, 0, -4]} defaultOpen />
 
-        {/* Floor 1: First Floor Furniture & Doors */}
+        {/* Floor 1: First Floor IT Office, Desks, Whiteboard & Meeting Room */}
         <BuildingDoor id="door-1-ws" label="1-02 Workstations" position={[-7, 4.5, -2]} />
         <BuildingDoor id="door-1-mtg" label="1-03 Meeting Room" position={[7, 4.5, -2]} />
         <ConferenceTable position={[7, 4.5, -8]} />
+        <OfficeWhiteboard position={[7, 6.4, -13.7]} />
+        <PottedPlant position={[-13, 4.5, -12]} />
 
-        {/* Floor 2: Second Floor Data Center & Server Equipment */}
+        {/* Floor 2: Second Floor Data Center, Cooling & Server Equipment */}
         <BuildingDoor id="door-2-dc" label="2-01 Data Center" position={[-7, 9.0, -2]} />
         <BuildingDoor id="door-2-srv" label="2-02 Server Room" position={[7, 9.0, -2]} />
+        <CoolingUnit position={[13.5, 9.0, -12]} />
         <group position={[-10, 9.0, -8]}>
           <ServerRack rackId="DC-01" statusColor="#3b82f6" />
         </group>
